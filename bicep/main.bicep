@@ -18,7 +18,7 @@ param deployUKWest bool = true
 @description('Deploy Sweden Central region')
 param deploySwedenCentral bool = true
 
-@description('Deploy Azure Bastion in Sweden Central')
+@description('Deploy Azure Bastion')
 param deployBastion bool = true
 
 @description('Bastion SKU')
@@ -26,28 +26,67 @@ param deployBastion bool = true
   'Basic'
   'Standard'
 ])
-param bastionSku string = 'Standard'
+param bastionSku string = 'Basic'
 
+// UK West VM Parameters
+@description('Deploy Windows VM in UK West')
+param deployVMUkWest bool = true
+
+@description('UK West VM size')
+param vmSizeUkWest string = 'Standard_D4s_v5'
+
+@description('UK West Windows OS version')
+@allowed([
+  '2019-Datacenter'
+  '2022-Datacenter'
+  '2022-datacenter-azure-edition'
+  '2025-datacenter-azure-edition'
+])
+param windowsOSVersionUkWest string = '2025-datacenter-azure-edition'
+
+@description('UK West OS Disk SKU')
+param osDiskSkuUkWest string = 'Premium_LRS'
+
+@description('UK West OS Disk Size GB')
+param osDiskSizeGBUkWest int = 128
+
+@description('Deploy data disk for UK West VM')
+param deployDataDiskUkWest bool = true
+
+@description('UK West data disk size in GB')
+param dataDiskSizeGBUkWest int = 512
+
+@description('UK West data disk SKU')
+param dataDiskSkuUkWest string = 'Premium_LRS'
+
+// Sweden VM Parameters
 @description('Deploy Windows VM in Sweden Central')
-param deployVM bool = true
+param deployVMSweden bool = true
 
-@description('VM size')
-param vmSize string = 'Standard_B2s'
+@description('Sweden VM size')
+param vmSizeSweden string = 'Standard_B2s'
 
+@description('Sweden Windows OS version')
+@allowed([
+  '2019-Datacenter'
+  '2022-Datacenter'
+  '2022-datacenter-azure-edition'
+])
+param windowsOSVersionSweden string = '2022-datacenter-azure-edition'
+
+@description('Sweden OS Disk SKU')
+param osDiskSkuSweden string = 'StandardSSD_LRS'
+
+@description('Sweden OS Disk Size GB')
+param osDiskSizeGBSweden int = 128
+
+// Shared VM Parameters
 @description('VM admin username')
 param vmAdminUsername string = 'azhubadmin'
 
 @description('VM admin password')
 @secure()
 param vmAdminPassword string
-
-@description('Windows OS version')
-@allowed([
-  '2019-Datacenter'
-  '2022-Datacenter'
-  '2022-datacenter-azure-edition'
-])
-param windowsOSVersion string = '2022-datacenter-azure-edition'
 
 @description('Storage account SKU')
 @allowed([
@@ -165,11 +204,13 @@ module swedenCentral 'regions/swedenCentral.bicep' = if (deploySwedenCentral) {
     storageAccountSku: storageAccountSku
     deployBastion: deployBastion
     bastionSku: bastionSku
-    deployVM: deployVM
-    vmSize: vmSize
+    deployVM: deployVMSweden
+    vmSize: vmSizeSweden
     vmAdminUsername: vmAdminUsername
     vmAdminPassword: vmAdminPassword
-    windowsOSVersion: windowsOSVersion
+    windowsOSVersion: windowsOSVersionSweden
+    osDiskSku: osDiskSkuSweden
+    osDiskSizeGB: osDiskSizeGBSweden
     privateDnsZoneBlobId: resourceId(subscription().subscriptionId, dnsRg.name, 'Microsoft.Network/privateDnsZones', privateDnsZones[0])
   }
   dependsOn: [

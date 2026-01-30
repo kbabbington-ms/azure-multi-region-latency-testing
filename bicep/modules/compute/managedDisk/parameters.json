@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "diskName": {
+      "value": "disk-vm-peering-demo-demo-ukw-data-001"
+    },
+    "location": {
+      "value": "ukwest"
+    },
+    "diskSku": {
+      "value": "Premium_LRS"
+    },
+    "diskSizeGB": {
+      "value": 512
+    },
+    "createOption": {
+      "value": "Empty"
+    },
+    "tags": {
+      "value": {
+        "environment": "demo",
+        "workload": "peering-demo",
+        "region": "ukwest"
+      }
+    }
+  }
+}

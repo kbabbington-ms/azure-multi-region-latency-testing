@@ -53,6 +53,12 @@ param vmAdminPassword string
 @description('Windows OS version')
 param windowsOSVersion string = '2022-datacenter-azure-edition'
 
+@description('OS Disk SKU')
+param osDiskSku string = 'StandardSSD_LRS'
+
+@description('OS Disk Size GB')
+param osDiskSizeGB int = 128
+
 @description('The resource ID of the Private DNS Zone for blob storage')
 param privateDnsZoneBlobId string
 
@@ -195,6 +201,9 @@ module vm '../modules/compute/vm.bicep' = if (deployVM) {
     adminUsername: vmAdminUsername
     adminPassword: vmAdminPassword
     windowsOSVersion: windowsOSVersion
+    osDiskSku: osDiskSku
+    osDiskSizeGB: osDiskSizeGB
+    dataDisks: []  // No data disk for Sweden VM
   }
 }
 
