@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.38.3.11034",
-      "templateHash": "1597408460050193226"
+      "version": "0.36.1.42791",
+      "templateHash": "5536772625240352057"
     }
   },
   "parameters": {
@@ -48,12 +48,12 @@
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Deploy Azure Bastion in Sweden Central"
+        "description": "Deploy Azure Bastion"
       }
     },
     "bastionSku": {
       "type": "string",
-      "defaultValue": "Standard",
+      "defaultValue": "Basic",
       "allowedValues": [
         "Basic",
         "Standard"
@@ -62,18 +62,106 @@
         "description": "Bastion SKU"
       }
     },
-    "deployVM": {
+    "deployVMUkWest": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy Windows VM in UK West"
+      }
+    },
+    "vmSizeUkWest": {
+      "type": "string",
+      "defaultValue": "Standard_D4s_v5",
+      "metadata": {
+        "description": "UK West VM size"
+      }
+    },
+    "windowsOSVersionUkWest": {
+      "type": "string",
+      "defaultValue": "2025-datacenter-azure-edition",
+      "allowedValues": [
+        "2019-Datacenter",
+        "2022-Datacenter",
+        "2022-datacenter-azure-edition",
+        "2025-datacenter-azure-edition"
+      ],
+      "metadata": {
+        "description": "UK West Windows OS version"
+      }
+    },
+    "osDiskSkuUkWest": {
+      "type": "string",
+      "defaultValue": "Premium_LRS",
+      "metadata": {
+        "description": "UK West OS Disk SKU"
+      }
+    },
+    "osDiskSizeGBUkWest": {
+      "type": "int",
+      "defaultValue": 128,
+      "metadata": {
+        "description": "UK West OS Disk Size GB"
+      }
+    },
+    "deployDataDiskUkWest": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy data disk for UK West VM"
+      }
+    },
+    "dataDiskSizeGBUkWest": {
+      "type": "int",
+      "defaultValue": 512,
+      "metadata": {
+        "description": "UK West data disk size in GB"
+      }
+    },
+    "dataDiskSkuUkWest": {
+      "type": "string",
+      "defaultValue": "Premium_LRS",
+      "metadata": {
+        "description": "UK West data disk SKU"
+      }
+    },
+    "deployVMSweden": {
       "type": "bool",
       "defaultValue": true,
       "metadata": {
         "description": "Deploy Windows VM in Sweden Central"
       }
     },
-    "vmSize": {
+    "vmSizeSweden": {
       "type": "string",
       "defaultValue": "Standard_B2s",
       "metadata": {
-        "description": "VM size"
+        "description": "Sweden VM size"
+      }
+    },
+    "windowsOSVersionSweden": {
+      "type": "string",
+      "defaultValue": "2022-datacenter-azure-edition",
+      "allowedValues": [
+        "2019-Datacenter",
+        "2022-Datacenter",
+        "2022-datacenter-azure-edition"
+      ],
+      "metadata": {
+        "description": "Sweden Windows OS version"
+      }
+    },
+    "osDiskSkuSweden": {
+      "type": "string",
+      "defaultValue": "StandardSSD_LRS",
+      "metadata": {
+        "description": "Sweden OS Disk SKU"
+      }
+    },
+    "osDiskSizeGBSweden": {
+      "type": "int",
+      "defaultValue": 128,
+      "metadata": {
+        "description": "Sweden OS Disk Size GB"
       }
     },
     "vmAdminUsername": {
@@ -87,18 +175,6 @@
       "type": "securestring",
       "metadata": {
         "description": "VM admin password"
-      }
-    },
-    "windowsOSVersion": {
-      "type": "string",
-      "defaultValue": "2022-datacenter-azure-edition",
-      "allowedValues": [
-        "2019-Datacenter",
-        "2022-Datacenter",
-        "2022-datacenter-azure-edition"
-      ],
-      "metadata": {
-        "description": "Windows OS version"
       }
     },
     "storageAccountSku": {
@@ -172,7 +248,7 @@
         "count": "[length(variables('privateDnsZones'))]"
       },
       "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
+      "apiVersion": "2022-09-01",
       "name": "[format('dns-{0}', replace(variables('privateDnsZones')[copyIndex()], '.', '-'))]",
       "resourceGroup": "[variables('privateDnsZoneRgName')]",
       "properties": {
@@ -197,8 +273,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.38.3.11034",
-              "templateHash": "1184917052357557721"
+              "version": "0.36.1.42791",
+              "templateHash": "3862384474553030294"
             }
           },
           "parameters": {
@@ -277,7 +353,7 @@
     {
       "condition": "[parameters('deployUKSouth')]",
       "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
+      "apiVersion": "2022-09-01",
       "name": "deploy-uksouth",
       "location": "[deployment().location]",
       "properties": {
@@ -323,8 +399,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.38.3.11034",
-              "templateHash": "10136544860111592118"
+              "version": "0.36.1.42791",
+              "templateHash": "12244276538819294837"
             }
           },
           "parameters": {
@@ -413,7 +489,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('nsg-workload-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -455,8 +531,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2148897420612408677"
+                      "version": "0.36.1.42791",
+                      "templateHash": "9121101447596881355"
                     }
                   },
                   "parameters": {
@@ -523,7 +599,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('nsg-pe-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -551,8 +627,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2148897420612408677"
+                      "version": "0.36.1.42791",
+                      "templateHash": "9121101447596881355"
                     }
                   },
                   "parameters": {
@@ -619,7 +695,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('vnet-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -645,12 +721,12 @@
                       {
                         "name": "snet-workload",
                         "addressPrefix": "[parameters('workloadSubnetPrefix')]",
-                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value]"
+                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2022-09-01').outputs.nsgId.value]"
                       },
                       {
                         "name": "snet-private-endpoints",
                         "addressPrefix": "[parameters('privateEndpointSubnetPrefix')]",
-                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value]"
+                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2022-09-01').outputs.nsgId.value]"
                       }
                     ]
                   }
@@ -661,8 +737,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2235434010096517932"
+                      "version": "0.36.1.42791",
+                      "templateHash": "17782990536451934379"
                     }
                   },
                   "parameters": {
@@ -769,7 +845,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('storage-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -800,8 +876,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "11889303990770801151"
+                      "version": "0.36.1.42791",
+                      "templateHash": "14451416737665868759"
                     }
                   },
                   "parameters": {
@@ -915,7 +991,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('pe-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -934,10 +1010,10 @@
                     "value": "[parameters('tags')]"
                   },
                   "subnetId": {
-                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[1].id]"
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.subnets.value[1].id]"
                   },
                   "privateLinkServiceId": {
-                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountId.value]"
                   },
                   "groupIds": {
                     "value": [
@@ -954,8 +1030,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "5681009259746881148"
+                      "version": "0.36.1.42791",
+                      "templateHash": "538484511809940876"
                     }
                   },
                   "parameters": {
@@ -1080,19 +1156,19 @@
             },
             "vnetId": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetId.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.vnetId.value]"
             },
             "vnetName": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetName.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.vnetName.value]"
             },
             "storageAccountId": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountId.value]"
             },
             "storageAccountName": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountName.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountName.value]"
             }
           }
         }
@@ -1105,7 +1181,7 @@
     {
       "condition": "[parameters('deployUKWest')]",
       "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
+      "apiVersion": "2022-09-01",
       "name": "deploy-ukwest",
       "location": "[deployment().location]",
       "properties": {
@@ -1138,11 +1214,50 @@
           "privateEndpointSubnetPrefix": {
             "value": "[cidrSubnet(parameters('ukWestVNetPrefix'), 24, 1)]"
           },
+          "bastionSubnetPrefix": {
+            "value": "[cidrSubnet(parameters('ukWestVNetPrefix'), 27, 64)]"
+          },
           "storageAccountSku": {
             "value": "[parameters('storageAccountSku')]"
           },
           "privateDnsZoneBlobId": {
             "value": "[resourceId(subscription().subscriptionId, variables('privateDnsZoneRgName'), 'Microsoft.Network/privateDnsZones', variables('privateDnsZones')[0])]"
+          },
+          "deployBastion": {
+            "value": "[parameters('deployBastion')]"
+          },
+          "bastionSku": {
+            "value": "[parameters('bastionSku')]"
+          },
+          "deployVM": {
+            "value": "[parameters('deployVMUkWest')]"
+          },
+          "vmSize": {
+            "value": "[parameters('vmSizeUkWest')]"
+          },
+          "vmAdminUsername": {
+            "value": "[parameters('vmAdminUsername')]"
+          },
+          "vmAdminPassword": {
+            "value": "[parameters('vmAdminPassword')]"
+          },
+          "windowsOSVersion": {
+            "value": "[parameters('windowsOSVersionUkWest')]"
+          },
+          "osDiskSku": {
+            "value": "[parameters('osDiskSkuUkWest')]"
+          },
+          "osDiskSizeGB": {
+            "value": "[parameters('osDiskSizeGBUkWest')]"
+          },
+          "deployDataDisk": {
+            "value": "[parameters('deployDataDiskUkWest')]"
+          },
+          "dataDiskSizeGB": {
+            "value": "[parameters('dataDiskSizeGBUkWest')]"
+          },
+          "dataDiskSku": {
+            "value": "[parameters('dataDiskSkuUkWest')]"
           }
         },
         "template": {
@@ -1151,8 +1266,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.38.3.11034",
-              "templateHash": "7830301671912555756"
+              "version": "0.36.1.42791",
+              "templateHash": "11788400784240998749"
             }
           },
           "parameters": {
@@ -1209,11 +1324,100 @@
                 "description": "Private endpoint subnet address prefix"
               }
             },
+            "bastionSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "172.17.2.0/27",
+              "metadata": {
+                "description": "Bastion subnet address prefix"
+              }
+            },
             "storageAccountSku": {
               "type": "string",
               "defaultValue": "Standard_LRS",
               "metadata": {
                 "description": "Storage account SKU"
+              }
+            },
+            "deployBastion": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Deploy Azure Bastion"
+              }
+            },
+            "bastionSku": {
+              "type": "string",
+              "defaultValue": "Basic",
+              "metadata": {
+                "description": "Bastion SKU"
+              }
+            },
+            "deployVM": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Deploy Windows VM"
+              }
+            },
+            "vmSize": {
+              "type": "string",
+              "defaultValue": "Standard_D4s_v5",
+              "metadata": {
+                "description": "VM size"
+              }
+            },
+            "vmAdminUsername": {
+              "type": "string",
+              "metadata": {
+                "description": "VM admin username"
+              }
+            },
+            "vmAdminPassword": {
+              "type": "securestring",
+              "metadata": {
+                "description": "VM admin password"
+              }
+            },
+            "windowsOSVersion": {
+              "type": "string",
+              "defaultValue": "2025-datacenter-azure-edition",
+              "metadata": {
+                "description": "Windows OS version"
+              }
+            },
+            "osDiskSku": {
+              "type": "string",
+              "defaultValue": "Premium_LRS",
+              "metadata": {
+                "description": "OS Disk SKU"
+              }
+            },
+            "osDiskSizeGB": {
+              "type": "int",
+              "defaultValue": 128,
+              "metadata": {
+                "description": "OS Disk Size GB"
+              }
+            },
+            "deployDataDisk": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Deploy Data Disk"
+              }
+            },
+            "dataDiskSizeGB": {
+              "type": "int",
+              "defaultValue": 512,
+              "metadata": {
+                "description": "Data Disk Size GB"
+              }
+            },
+            "dataDiskSku": {
+              "type": "string",
+              "defaultValue": "Premium_LRS",
+              "metadata": {
+                "description": "Data Disk SKU"
               }
             },
             "privateDnsZoneBlobId": {
@@ -1229,7 +1433,10 @@
             "nsgWorkloadName": "[format('nsg-{0}-{1}-{2}-workload-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
             "nsgPeName": "[format('nsg-{0}-{1}-{2}-pe-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
             "storageAccountName": "[toLower(replace(format('st{0}{1}{2}001', parameters('workloadName'), parameters('environment'), parameters('regionCode')), '-', ''))]",
-            "privateEndpointName": "[format('pe-{0}-{1}-{2}-blob-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]"
+            "privateEndpointName": "[format('pe-{0}-{1}-{2}-blob-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "bastionName": "[format('bas-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "vmName": "[format('vm-{0}-001', parameters('regionCode'))]",
+            "dataDiskName": "[format('disk-vm-{0}-{1}-{2}-data-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]"
           },
           "resources": [
             {
@@ -1241,7 +1448,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('nsg-workload-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -1283,8 +1490,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2148897420612408677"
+                      "version": "0.36.1.42791",
+                      "templateHash": "9121101447596881355"
                     }
                   },
                   "parameters": {
@@ -1351,7 +1558,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('nsg-pe-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -1379,8 +1586,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2148897420612408677"
+                      "version": "0.36.1.42791",
+                      "templateHash": "9121101447596881355"
                     }
                   },
                   "parameters": {
@@ -1447,7 +1654,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('vnet-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -1473,12 +1680,17 @@
                       {
                         "name": "snet-workload",
                         "addressPrefix": "[parameters('workloadSubnetPrefix')]",
-                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value]"
+                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2022-09-01').outputs.nsgId.value]"
                       },
                       {
                         "name": "snet-private-endpoints",
                         "addressPrefix": "[parameters('privateEndpointSubnetPrefix')]",
-                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value]"
+                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2022-09-01').outputs.nsgId.value]"
+                      },
+                      {
+                        "name": "AzureBastionSubnet",
+                        "addressPrefix": "[parameters('bastionSubnetPrefix')]",
+                        "nsgId": ""
                       }
                     ]
                   }
@@ -1489,8 +1701,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2235434010096517932"
+                      "version": "0.36.1.42791",
+                      "templateHash": "17782990536451934379"
                     }
                   },
                   "parameters": {
@@ -1597,7 +1809,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('storage-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -1628,8 +1840,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "11889303990770801151"
+                      "version": "0.36.1.42791",
+                      "templateHash": "14451416737665868759"
                     }
                   },
                   "parameters": {
@@ -1743,7 +1955,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('pe-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -1762,10 +1974,10 @@
                     "value": "[parameters('tags')]"
                   },
                   "subnetId": {
-                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[1].id]"
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.subnets.value[1].id]"
                   },
                   "privateLinkServiceId": {
-                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountId.value]"
                   },
                   "groupIds": {
                     "value": [
@@ -1782,8 +1994,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "5681009259746881148"
+                      "version": "0.36.1.42791",
+                      "templateHash": "538484511809940876"
                     }
                   },
                   "parameters": {
@@ -1895,6 +2107,654 @@
                 "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode')))]",
                 "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode')))]"
               ]
+            },
+            {
+              "condition": "[parameters('deployBastion')]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2022-09-01",
+              "name": "[format('bastion-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "bastionName": {
+                    "value": "[variables('bastionName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "bastionSubnetId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.subnets.value[2].id]"
+                  },
+                  "bastionSku": {
+                    "value": "[parameters('bastionSku')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.36.1.42791",
+                      "templateHash": "17324753425229809566"
+                    }
+                  },
+                  "parameters": {
+                    "bastionName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Azure Bastion"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the Bastion"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the Bastion"
+                      }
+                    },
+                    "bastionSubnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Bastion subnet"
+                      }
+                    },
+                    "bastionSku": {
+                      "type": "string",
+                      "defaultValue": "Standard",
+                      "allowedValues": [
+                        "Basic",
+                        "Standard"
+                      ],
+                      "metadata": {
+                        "description": "The SKU of the Bastion"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/publicIPAddresses",
+                      "apiVersion": "2024-01-01",
+                      "name": "[format('{0}-pip', parameters('bastionName'))]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "Standard"
+                      },
+                      "properties": {
+                        "publicIPAllocationMethod": "Static",
+                        "publicIPAddressVersion": "IPv4"
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Network/bastionHosts",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('bastionName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "[parameters('bastionSku')]"
+                      },
+                      "properties": {
+                        "ipConfigurations": [
+                          {
+                            "name": "ipConfig",
+                            "properties": {
+                              "subnet": {
+                                "id": "[parameters('bastionSubnetId')]"
+                              },
+                              "publicIPAddress": {
+                                "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip', parameters('bastionName')))]"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip', parameters('bastionName')))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "bastionId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Bastion"
+                      },
+                      "value": "[resourceId('Microsoft.Network/bastionHosts', parameters('bastionName'))]"
+                    },
+                    "bastionName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Bastion"
+                      },
+                      "value": "[parameters('bastionName')]"
+                    },
+                    "publicIpId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The public IP address ID"
+                      },
+                      "value": "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip', parameters('bastionName')))]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode')))]"
+              ]
+            },
+            {
+              "condition": "[and(parameters('deployVM'), parameters('deployDataDisk'))]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2022-09-01",
+              "name": "[format('datadisk-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "diskName": {
+                    "value": "[variables('dataDiskName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "diskSku": {
+                    "value": "[parameters('dataDiskSku')]"
+                  },
+                  "diskSizeGB": {
+                    "value": "[parameters('dataDiskSizeGB')]"
+                  },
+                  "createOption": {
+                    "value": "Empty"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.36.1.42791",
+                      "templateHash": "17821979485207578748"
+                    }
+                  },
+                  "parameters": {
+                    "diskName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "Name of the managed disk"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "Location for the managed disk"
+                      }
+                    },
+                    "diskSku": {
+                      "type": "string",
+                      "defaultValue": "Premium_LRS",
+                      "allowedValues": [
+                        "Premium_LRS",
+                        "Premium_ZRS",
+                        "StandardSSD_LRS",
+                        "StandardSSD_ZRS",
+                        "Standard_LRS",
+                        "UltraSSD_LRS"
+                      ],
+                      "metadata": {
+                        "description": "SKU for the managed disk"
+                      }
+                    },
+                    "diskSizeGB": {
+                      "type": "int",
+                      "defaultValue": 512,
+                      "metadata": {
+                        "description": "Size of the disk in GB"
+                      }
+                    },
+                    "createOption": {
+                      "type": "string",
+                      "defaultValue": "Empty",
+                      "allowedValues": [
+                        "Empty",
+                        "Copy",
+                        "FromImage",
+                        "Import",
+                        "Restore"
+                      ],
+                      "metadata": {
+                        "description": "Create option for the disk"
+                      }
+                    },
+                    "enableEncryptionAtHost": {
+                      "type": "bool",
+                      "defaultValue": false,
+                      "metadata": {
+                        "description": "Enable encryption at host (requires subscription feature)"
+                      }
+                    },
+                    "enableBursting": {
+                      "type": "bool",
+                      "defaultValue": false,
+                      "metadata": {
+                        "description": "Enable disk bursting"
+                      }
+                    },
+                    "networkAccessPolicy": {
+                      "type": "string",
+                      "defaultValue": "DenyAll",
+                      "allowedValues": [
+                        "AllowAll",
+                        "AllowPrivate",
+                        "DenyAll"
+                      ],
+                      "metadata": {
+                        "description": "Network access policy"
+                      }
+                    },
+                    "publicNetworkAccess": {
+                      "type": "string",
+                      "defaultValue": "Disabled",
+                      "allowedValues": [
+                        "Enabled",
+                        "Disabled"
+                      ],
+                      "metadata": {
+                        "description": "Public network access"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags for the resource"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Compute/disks",
+                      "apiVersion": "2023-10-02",
+                      "name": "[parameters('diskName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "[parameters('diskSku')]"
+                      },
+                      "properties": {
+                        "creationData": {
+                          "createOption": "[parameters('createOption')]"
+                        },
+                        "diskSizeGB": "[parameters('diskSizeGB')]",
+                        "encryption": {
+                          "type": "[if(parameters('enableEncryptionAtHost'), 'EncryptionAtRestWithPlatformAndCustomerKeys', 'EncryptionAtRestWithPlatformKey')]"
+                        },
+                        "networkAccessPolicy": "[parameters('networkAccessPolicy')]",
+                        "publicNetworkAccess": "[parameters('publicNetworkAccess')]",
+                        "burstingEnabled": "[parameters('enableBursting')]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "diskId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "Resource ID of the managed disk"
+                      },
+                      "value": "[resourceId('Microsoft.Compute/disks', parameters('diskName'))]"
+                    },
+                    "diskName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "Name of the managed disk"
+                      },
+                      "value": "[parameters('diskName')]"
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "Location of the managed disk"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Compute/disks', parameters('diskName')), '2023-10-02', 'full').location]"
+                    },
+                    "diskSku": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "SKU of the managed disk"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Compute/disks', parameters('diskName')), '2023-10-02', 'full').sku.name]"
+                    },
+                    "diskSizeGB": {
+                      "type": "int",
+                      "metadata": {
+                        "description": "Size of the disk in GB"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Compute/disks', parameters('diskName')), '2023-10-02').diskSizeGB]"
+                    },
+                    "provisioningState": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "Provisioning state of the disk"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Compute/disks', parameters('diskName')), '2023-10-02').provisioningState]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('deployVM')]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2022-09-01",
+              "name": "[format('vm-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "vmName": {
+                    "value": "[variables('vmName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "vmSize": {
+                    "value": "[parameters('vmSize')]"
+                  },
+                  "subnetId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.subnets.value[0].id]"
+                  },
+                  "adminUsername": {
+                    "value": "[parameters('vmAdminUsername')]"
+                  },
+                  "adminPassword": {
+                    "value": "[parameters('vmAdminPassword')]"
+                  },
+                  "windowsOSVersion": {
+                    "value": "[parameters('windowsOSVersion')]"
+                  },
+                  "osDiskSku": {
+                    "value": "[parameters('osDiskSku')]"
+                  },
+                  "osDiskSizeGB": {
+                    "value": "[parameters('osDiskSizeGB')]"
+                  },
+                  "dataDisks": "[if(parameters('deployDataDisk'), createObject('value', createArray(createObject('id', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('datadisk-{0}', parameters('regionCode'))), '2022-09-01').outputs.diskId.value, 'lun', 0, 'caching', 'ReadOnly', 'deleteOption', 'Detach'))), createObject('value', createArray()))]"
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.36.1.42791",
+                      "templateHash": "5279223512764876787"
+                    }
+                  },
+                  "parameters": {
+                    "vmName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Virtual Machine"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the VM"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the VM"
+                      }
+                    },
+                    "vmSize": {
+                      "type": "string",
+                      "defaultValue": "Standard_B2s",
+                      "metadata": {
+                        "description": "The size of the Virtual Machine"
+                      }
+                    },
+                    "subnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the subnet for the VM"
+                      }
+                    },
+                    "adminUsername": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The admin username for the VM"
+                      }
+                    },
+                    "adminPassword": {
+                      "type": "securestring",
+                      "metadata": {
+                        "description": "The admin password for the VM"
+                      }
+                    },
+                    "windowsOSVersion": {
+                      "type": "string",
+                      "defaultValue": "2022-datacenter-azure-edition",
+                      "allowedValues": [
+                        "2019-Datacenter",
+                        "2022-Datacenter",
+                        "2022-datacenter-azure-edition",
+                        "2025-datacenter-azure-edition"
+                      ],
+                      "metadata": {
+                        "description": "The Windows Server version"
+                      }
+                    },
+                    "timeZone": {
+                      "type": "string",
+                      "defaultValue": "GMT Standard Time",
+                      "metadata": {
+                        "description": "The time zone for the VM"
+                      }
+                    },
+                    "osDiskSku": {
+                      "type": "string",
+                      "defaultValue": "StandardSSD_LRS",
+                      "allowedValues": [
+                        "Premium_LRS",
+                        "StandardSSD_LRS",
+                        "Standard_LRS"
+                      ],
+                      "metadata": {
+                        "description": "OS Disk SKU"
+                      }
+                    },
+                    "osDiskSizeGB": {
+                      "type": "int",
+                      "defaultValue": 128,
+                      "metadata": {
+                        "description": "OS Disk size in GB"
+                      }
+                    },
+                    "dataDisks": {
+                      "type": "array",
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Array of data disk IDs to attach to the VM"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/networkInterfaces",
+                      "apiVersion": "2024-01-01",
+                      "name": "[format('{0}-nic', parameters('vmName'))]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "ipConfigurations": [
+                          {
+                            "name": "ipconfig1",
+                            "properties": {
+                              "subnet": {
+                                "id": "[parameters('subnetId')]"
+                              },
+                              "privateIPAllocationMethod": "Dynamic"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Compute/virtualMachines",
+                      "apiVersion": "2024-07-01",
+                      "name": "[parameters('vmName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "hardwareProfile": {
+                          "vmSize": "[parameters('vmSize')]"
+                        },
+                        "osProfile": {
+                          "computerName": "[parameters('vmName')]",
+                          "adminUsername": "[parameters('adminUsername')]",
+                          "adminPassword": "[parameters('adminPassword')]",
+                          "windowsConfiguration": {
+                            "enableAutomaticUpdates": true,
+                            "patchSettings": {
+                              "patchMode": "AutomaticByPlatform",
+                              "automaticByPlatformSettings": {
+                                "rebootSetting": "IfRequired"
+                              }
+                            },
+                            "timeZone": "[parameters('timeZone')]"
+                          }
+                        },
+                        "storageProfile": {
+                          "copy": [
+                            {
+                              "name": "dataDisks",
+                              "count": "[length(parameters('dataDisks'))]",
+                              "input": {
+                                "lun": "[parameters('dataDisks')[copyIndex('dataDisks')].lun]",
+                                "name": "[format('{0}-datadisk-{1}', parameters('vmName'), copyIndex('dataDisks'))]",
+                                "createOption": "Attach",
+                                "managedDisk": {
+                                  "id": "[parameters('dataDisks')[copyIndex('dataDisks')].id]"
+                                },
+                                "caching": "[if(contains(parameters('dataDisks')[copyIndex('dataDisks')], 'caching'), parameters('dataDisks')[copyIndex('dataDisks')].caching, 'ReadOnly')]",
+                                "deleteOption": "[if(contains(parameters('dataDisks')[copyIndex('dataDisks')], 'deleteOption'), parameters('dataDisks')[copyIndex('dataDisks')].deleteOption, 'Detach')]"
+                              }
+                            }
+                          ],
+                          "imageReference": {
+                            "publisher": "MicrosoftWindowsServer",
+                            "offer": "WindowsServer",
+                            "sku": "[parameters('windowsOSVersion')]",
+                            "version": "latest"
+                          },
+                          "osDisk": {
+                            "name": "[format('{0}-osdisk', parameters('vmName'))]",
+                            "createOption": "FromImage",
+                            "managedDisk": {
+                              "storageAccountType": "[parameters('osDiskSku')]"
+                            },
+                            "diskSizeGB": "[parameters('osDiskSizeGB')]",
+                            "caching": "ReadWrite",
+                            "deleteOption": "Delete"
+                          }
+                        },
+                        "networkProfile": {
+                          "networkInterfaces": [
+                            {
+                              "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+                            }
+                          ]
+                        },
+                        "diagnosticsProfile": {
+                          "bootDiagnostics": {
+                            "enabled": true
+                          }
+                        },
+                        "securityProfile": {
+                          "securityType": "TrustedLaunch",
+                          "uefiSettings": {
+                            "secureBootEnabled": true,
+                            "vTpmEnabled": true
+                          }
+                        }
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "vmId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the VM"
+                      },
+                      "value": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+                    },
+                    "vmName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the VM"
+                      },
+                      "value": "[parameters('vmName')]"
+                    },
+                    "nicId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the NIC"
+                      },
+                      "value": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+                    },
+                    "privateIpAddress": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The private IP address of the VM"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName'))), '2024-01-01').ipConfigurations[0].properties.privateIPAddress]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('datadisk-{0}', parameters('regionCode')))]",
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode')))]"
+              ]
             }
           ],
           "outputs": {
@@ -1908,19 +2768,35 @@
             },
             "vnetId": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetId.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.vnetId.value]"
             },
             "vnetName": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetName.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.vnetName.value]"
             },
             "storageAccountId": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountId.value]"
             },
             "storageAccountName": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountName.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountName.value]"
+            },
+            "vmId": {
+              "type": "string",
+              "value": "[if(parameters('deployVM'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vm-{0}', parameters('regionCode'))), '2022-09-01').outputs.vmId.value, '')]"
+            },
+            "vmName": {
+              "type": "string",
+              "value": "[if(parameters('deployVM'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vm-{0}', parameters('regionCode'))), '2022-09-01').outputs.vmName.value, '')]"
+            },
+            "dataDiskId": {
+              "type": "string",
+              "value": "[if(and(parameters('deployVM'), parameters('deployDataDisk')), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('datadisk-{0}', parameters('regionCode'))), '2022-09-01').outputs.diskId.value, '')]"
+            },
+            "bastionId": {
+              "type": "string",
+              "value": "[if(parameters('deployBastion'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('bastion-{0}', parameters('regionCode'))), '2022-09-01').outputs.bastionId.value, '')]"
             }
           }
         }
@@ -1933,7 +2809,7 @@
     {
       "condition": "[parameters('deploySwedenCentral')]",
       "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
+      "apiVersion": "2022-09-01",
       "name": "deploy-swedencentral",
       "location": "[deployment().location]",
       "properties": {
@@ -1979,10 +2855,10 @@
             "value": "[parameters('bastionSku')]"
           },
           "deployVM": {
-            "value": "[parameters('deployVM')]"
+            "value": "[parameters('deployVMSweden')]"
           },
           "vmSize": {
-            "value": "[parameters('vmSize')]"
+            "value": "[parameters('vmSizeSweden')]"
           },
           "vmAdminUsername": {
             "value": "[parameters('vmAdminUsername')]"
@@ -1991,7 +2867,13 @@
             "value": "[parameters('vmAdminPassword')]"
           },
           "windowsOSVersion": {
-            "value": "[parameters('windowsOSVersion')]"
+            "value": "[parameters('windowsOSVersionSweden')]"
+          },
+          "osDiskSku": {
+            "value": "[parameters('osDiskSkuSweden')]"
+          },
+          "osDiskSizeGB": {
+            "value": "[parameters('osDiskSizeGBSweden')]"
           },
           "privateDnsZoneBlobId": {
             "value": "[resourceId(subscription().subscriptionId, variables('privateDnsZoneRgName'), 'Microsoft.Network/privateDnsZones', variables('privateDnsZones')[0])]"
@@ -2003,8 +2885,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.38.3.11034",
-              "templateHash": "5823085515119959877"
+              "version": "0.36.1.42791",
+              "templateHash": "14852950100640358651"
             }
           },
           "parameters": {
@@ -2122,6 +3004,20 @@
                 "description": "Windows OS version"
               }
             },
+            "osDiskSku": {
+              "type": "string",
+              "defaultValue": "StandardSSD_LRS",
+              "metadata": {
+                "description": "OS Disk SKU"
+              }
+            },
+            "osDiskSizeGB": {
+              "type": "int",
+              "defaultValue": 128,
+              "metadata": {
+                "description": "OS Disk Size GB"
+              }
+            },
             "privateDnsZoneBlobId": {
               "type": "string",
               "metadata": {
@@ -2137,7 +3033,7 @@
             "bastionName": "[format('bas-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
             "storageAccountName": "[toLower(replace(format('st{0}{1}{2}001', parameters('workloadName'), parameters('environment'), parameters('regionCode')), '-', ''))]",
             "privateEndpointName": "[format('pe-{0}-{1}-{2}-blob-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
-            "vmName": "[format('vm-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]"
+            "vmName": "[format('vm-{0}-001', parameters('regionCode'))]"
           },
           "resources": [
             {
@@ -2149,7 +3045,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('nsg-workload-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -2191,8 +3087,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2148897420612408677"
+                      "version": "0.36.1.42791",
+                      "templateHash": "9121101447596881355"
                     }
                   },
                   "parameters": {
@@ -2259,7 +3155,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('nsg-pe-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -2287,8 +3183,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2148897420612408677"
+                      "version": "0.36.1.42791",
+                      "templateHash": "9121101447596881355"
                     }
                   },
                   "parameters": {
@@ -2355,7 +3251,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('vnet-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -2377,7 +3273,7 @@
                     "value": "[parameters('tags')]"
                   },
                   "subnets": {
-                    "value": "[concat(createArray(createObject('name', 'snet-workload', 'addressPrefix', parameters('workloadSubnetPrefix'), 'nsgId', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value), createObject('name', 'snet-private-endpoints', 'addressPrefix', parameters('privateEndpointSubnetPrefix'), 'nsgId', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value)), if(parameters('deployBastion'), createArray(createObject('name', 'AzureBastionSubnet', 'addressPrefix', parameters('bastionSubnetPrefix'))), createArray()))]"
+                    "value": "[concat(createArray(createObject('name', 'snet-workload', 'addressPrefix', parameters('workloadSubnetPrefix'), 'nsgId', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2022-09-01').outputs.nsgId.value), createObject('name', 'snet-private-endpoints', 'addressPrefix', parameters('privateEndpointSubnetPrefix'), 'nsgId', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2022-09-01').outputs.nsgId.value)), if(parameters('deployBastion'), createArray(createObject('name', 'AzureBastionSubnet', 'addressPrefix', parameters('bastionSubnetPrefix'))), createArray()))]"
                   }
                 },
                 "template": {
@@ -2386,8 +3282,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "2235434010096517932"
+                      "version": "0.36.1.42791",
+                      "templateHash": "17782990536451934379"
                     }
                   },
                   "parameters": {
@@ -2495,7 +3391,7 @@
             {
               "condition": "[parameters('deployBastion')]",
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('bastion-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -2513,7 +3409,7 @@
                   "tags": {
                     "value": "[parameters('tags')]"
                   },
-                  "bastionSubnetId": "[if(parameters('deployBastion'), createObject('value', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[2].id), createObject('value', ''))]",
+                  "bastionSubnetId": "[if(parameters('deployBastion'), createObject('value', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.subnets.value[2].id), createObject('value', ''))]",
                   "bastionSku": {
                     "value": "[parameters('bastionSku')]"
                   }
@@ -2524,8 +3420,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "12089235539752281509"
+                      "version": "0.36.1.42791",
+                      "templateHash": "17324753425229809566"
                     }
                   },
                   "parameters": {
@@ -2642,7 +3538,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('storage-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -2673,8 +3569,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "11889303990770801151"
+                      "version": "0.36.1.42791",
+                      "templateHash": "14451416737665868759"
                     }
                   },
                   "parameters": {
@@ -2788,7 +3684,7 @@
             },
             {
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('pe-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -2807,10 +3703,10 @@
                     "value": "[parameters('tags')]"
                   },
                   "subnetId": {
-                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[1].id]"
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.subnets.value[1].id]"
                   },
                   "privateLinkServiceId": {
-                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountId.value]"
                   },
                   "groupIds": {
                     "value": [
@@ -2827,8 +3723,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "5681009259746881148"
+                      "version": "0.36.1.42791",
+                      "templateHash": "538484511809940876"
                     }
                   },
                   "parameters": {
@@ -2944,7 +3840,7 @@
             {
               "condition": "[parameters('deployVM')]",
               "type": "Microsoft.Resources/deployments",
-              "apiVersion": "2025-04-01",
+              "apiVersion": "2022-09-01",
               "name": "[format('vm-{0}', parameters('regionCode'))]",
               "resourceGroup": "[variables('rgName')]",
               "properties": {
@@ -2966,7 +3862,7 @@
                     "value": "[parameters('vmSize')]"
                   },
                   "subnetId": {
-                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[0].id]"
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.subnets.value[0].id]"
                   },
                   "adminUsername": {
                     "value": "[parameters('vmAdminUsername')]"
@@ -2976,6 +3872,15 @@
                   },
                   "windowsOSVersion": {
                     "value": "[parameters('windowsOSVersion')]"
+                  },
+                  "osDiskSku": {
+                    "value": "[parameters('osDiskSku')]"
+                  },
+                  "osDiskSizeGB": {
+                    "value": "[parameters('osDiskSizeGB')]"
+                  },
+                  "dataDisks": {
+                    "value": []
                   }
                 },
                 "template": {
@@ -2984,8 +3889,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.38.3.11034",
-                      "templateHash": "15333935569262754649"
+                      "version": "0.36.1.42791",
+                      "templateHash": "5279223512764876787"
                     }
                   },
                   "parameters": {
@@ -3039,7 +3944,8 @@
                       "allowedValues": [
                         "2019-Datacenter",
                         "2022-Datacenter",
-                        "2022-datacenter-azure-edition"
+                        "2022-datacenter-azure-edition",
+                        "2025-datacenter-azure-edition"
                       ],
                       "metadata": {
                         "description": "The Windows Server version"
@@ -3050,6 +3956,32 @@
                       "defaultValue": "GMT Standard Time",
                       "metadata": {
                         "description": "The time zone for the VM"
+                      }
+                    },
+                    "osDiskSku": {
+                      "type": "string",
+                      "defaultValue": "StandardSSD_LRS",
+                      "allowedValues": [
+                        "Premium_LRS",
+                        "StandardSSD_LRS",
+                        "Standard_LRS"
+                      ],
+                      "metadata": {
+                        "description": "OS Disk SKU"
+                      }
+                    },
+                    "osDiskSizeGB": {
+                      "type": "int",
+                      "defaultValue": 128,
+                      "metadata": {
+                        "description": "OS Disk size in GB"
+                      }
+                    },
+                    "dataDisks": {
+                      "type": "array",
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Array of data disk IDs to attach to the VM"
                       }
                     }
                   },
@@ -3100,6 +4032,22 @@
                           }
                         },
                         "storageProfile": {
+                          "copy": [
+                            {
+                              "name": "dataDisks",
+                              "count": "[length(parameters('dataDisks'))]",
+                              "input": {
+                                "lun": "[parameters('dataDisks')[copyIndex('dataDisks')].lun]",
+                                "name": "[format('{0}-datadisk-{1}', parameters('vmName'), copyIndex('dataDisks'))]",
+                                "createOption": "Attach",
+                                "managedDisk": {
+                                  "id": "[parameters('dataDisks')[copyIndex('dataDisks')].id]"
+                                },
+                                "caching": "[if(contains(parameters('dataDisks')[copyIndex('dataDisks')], 'caching'), parameters('dataDisks')[copyIndex('dataDisks')].caching, 'ReadOnly')]",
+                                "deleteOption": "[if(contains(parameters('dataDisks')[copyIndex('dataDisks')], 'deleteOption'), parameters('dataDisks')[copyIndex('dataDisks')].deleteOption, 'Detach')]"
+                              }
+                            }
+                          ],
                           "imageReference": {
                             "publisher": "MicrosoftWindowsServer",
                             "offer": "WindowsServer",
@@ -3110,9 +4058,11 @@
                             "name": "[format('{0}-osdisk', parameters('vmName'))]",
                             "createOption": "FromImage",
                             "managedDisk": {
-                              "storageAccountType": "Standard_LRS"
+                              "storageAccountType": "[parameters('osDiskSku')]"
                             },
-                            "caching": "ReadWrite"
+                            "diskSizeGB": "[parameters('osDiskSizeGB')]",
+                            "caching": "ReadWrite",
+                            "deleteOption": "Delete"
                           }
                         },
                         "networkProfile": {
@@ -3128,7 +4078,6 @@
                           }
                         },
                         "securityProfile": {
-                          "encryptionAtHost": true,
                           "securityType": "TrustedLaunch",
                           "uefiSettings": {
                             "secureBootEnabled": true,
@@ -3190,31 +4139,31 @@
             },
             "vnetId": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetId.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.vnetId.value]"
             },
             "vnetName": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetName.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2022-09-01').outputs.vnetName.value]"
             },
             "storageAccountId": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountId.value]"
             },
             "storageAccountName": {
               "type": "string",
-              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountName.value]"
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2022-09-01').outputs.storageAccountName.value]"
             },
             "bastionName": {
               "type": "string",
-              "value": "[if(parameters('deployBastion'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('bastion-{0}', parameters('regionCode'))), '2025-04-01').outputs.bastionName.value, '')]"
+              "value": "[if(parameters('deployBastion'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('bastion-{0}', parameters('regionCode'))), '2022-09-01').outputs.bastionName.value, '')]"
             },
             "vmName": {
               "type": "string",
-              "value": "[if(parameters('deployVM'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vm-{0}', parameters('regionCode'))), '2025-04-01').outputs.vmName.value, '')]"
+              "value": "[if(parameters('deployVM'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vm-{0}', parameters('regionCode'))), '2022-09-01').outputs.vmName.value, '')]"
             },
             "vmPrivateIp": {
               "type": "string",
-              "value": "[if(parameters('deployVM'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vm-{0}', parameters('regionCode'))), '2025-04-01').outputs.privateIpAddress.value, '')]"
+              "value": "[if(parameters('deployVM'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vm-{0}', parameters('regionCode'))), '2022-09-01').outputs.privateIpAddress.value, '')]"
             }
           }
         }
@@ -3231,7 +4180,7 @@
       },
       "condition": "[parameters('deployUKSouth')]",
       "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
+      "apiVersion": "2022-09-01",
       "name": "[format('dns-link-uks-{0}', copyIndex())]",
       "resourceGroup": "[variables('privateDnsZoneRgName')]",
       "properties": {
@@ -3244,7 +4193,7 @@
             "value": "[variables('privateDnsZones')[copyIndex()]]"
           },
           "vnetId": {
-            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2025-04-01').outputs.vnetId.value]"
+            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2022-09-01').outputs.vnetId.value]"
           },
           "linkName": {
             "value": "uks-vnet-link"
@@ -3259,8 +4208,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.38.3.11034",
-              "templateHash": "3877710295028987191"
+              "version": "0.36.1.42791",
+              "templateHash": "16907598771407915624"
             }
           },
           "parameters": {
@@ -3336,7 +4285,7 @@
       },
       "condition": "[parameters('deployUKWest')]",
       "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
+      "apiVersion": "2022-09-01",
       "name": "[format('dns-link-ukw-{0}', copyIndex())]",
       "resourceGroup": "[variables('privateDnsZoneRgName')]",
       "properties": {
@@ -3349,7 +4298,7 @@
             "value": "[variables('privateDnsZones')[copyIndex()]]"
           },
           "vnetId": {
-            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2025-04-01').outputs.vnetId.value]"
+            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2022-09-01').outputs.vnetId.value]"
           },
           "linkName": {
             "value": "ukw-vnet-link"
@@ -3364,8 +4313,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.38.3.11034",
-              "templateHash": "3877710295028987191"
+              "version": "0.36.1.42791",
+              "templateHash": "16907598771407915624"
             }
           },
           "parameters": {
@@ -3441,7 +4390,7 @@
       },
       "condition": "[parameters('deploySwedenCentral')]",
       "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
+      "apiVersion": "2022-09-01",
       "name": "[format('dns-link-swe-{0}', copyIndex())]",
       "resourceGroup": "[variables('privateDnsZoneRgName')]",
       "properties": {
@@ -3454,7 +4403,7 @@
             "value": "[variables('privateDnsZones')[copyIndex()]]"
           },
           "vnetId": {
-            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.vnetId.value]"
+            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2022-09-01').outputs.vnetId.value]"
           },
           "linkName": {
             "value": "swe-vnet-link"
@@ -3469,8 +4418,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.38.3.11034",
-              "templateHash": "3877710295028987191"
+              "version": "0.36.1.42791",
+              "templateHash": "16907598771407915624"
             }
           },
           "parameters": {
@@ -3547,51 +4496,51 @@
     },
     "ukSouthResourceGroup": {
       "type": "string",
-      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2025-04-01').outputs.resourceGroupName.value, '')]"
+      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2022-09-01').outputs.resourceGroupName.value, '')]"
     },
     "ukSouthVNetId": {
       "type": "string",
-      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2025-04-01').outputs.vnetId.value, '')]"
+      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2022-09-01').outputs.vnetId.value, '')]"
     },
     "ukSouthStorageAccount": {
       "type": "string",
-      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2025-04-01').outputs.storageAccountName.value, '')]"
+      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2022-09-01').outputs.storageAccountName.value, '')]"
     },
     "ukWestResourceGroup": {
       "type": "string",
-      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2025-04-01').outputs.resourceGroupName.value, '')]"
+      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2022-09-01').outputs.resourceGroupName.value, '')]"
     },
     "ukWestVNetId": {
       "type": "string",
-      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2025-04-01').outputs.vnetId.value, '')]"
+      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2022-09-01').outputs.vnetId.value, '')]"
     },
     "ukWestStorageAccount": {
       "type": "string",
-      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2025-04-01').outputs.storageAccountName.value, '')]"
+      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2022-09-01').outputs.storageAccountName.value, '')]"
     },
     "swedenCentralResourceGroup": {
       "type": "string",
-      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.resourceGroupName.value, '')]"
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2022-09-01').outputs.resourceGroupName.value, '')]"
     },
     "swedenCentralVNetId": {
       "type": "string",
-      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.vnetId.value, '')]"
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2022-09-01').outputs.vnetId.value, '')]"
     },
     "swedenCentralStorageAccount": {
       "type": "string",
-      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.storageAccountName.value, '')]"
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2022-09-01').outputs.storageAccountName.value, '')]"
     },
     "swedenCentralVMName": {
       "type": "string",
-      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.vmName.value, '')]"
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2022-09-01').outputs.vmName.value, '')]"
     },
     "swedenCentralVMPrivateIP": {
       "type": "string",
-      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.vmPrivateIp.value, '')]"
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2022-09-01').outputs.vmPrivateIp.value, '')]"
     },
     "swedenCentralBastionName": {
       "type": "string",
-      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.bastionName.value, '')]"
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2022-09-01').outputs.bastionName.value, '')]"
     }
   }
 }

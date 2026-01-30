@@ -179,8 +179,24 @@ module ukWest 'regions/ukWest.bicep' = if (deployUKWest) {
     vnetAddressPrefix: ukWestVNetPrefix
     workloadSubnetPrefix: cidrSubnet(ukWestVNetPrefix, 24, 0)
     privateEndpointSubnetPrefix: cidrSubnet(ukWestVNetPrefix, 24, 1)
+    bastionSubnetPrefix: cidrSubnet(ukWestVNetPrefix, 27, 64)  // 172.17.2.0/27
     storageAccountSku: storageAccountSku
     privateDnsZoneBlobId: resourceId(subscription().subscriptionId, dnsRg.name, 'Microsoft.Network/privateDnsZones', privateDnsZones[0])
+    // Bastion
+    deployBastion: deployBastion
+    bastionSku: bastionSku
+    // VM
+    deployVM: deployVMUkWest
+    vmSize: vmSizeUkWest
+    vmAdminUsername: vmAdminUsername
+    vmAdminPassword: vmAdminPassword
+    windowsOSVersion: windowsOSVersionUkWest
+    osDiskSku: osDiskSkuUkWest
+    osDiskSizeGB: osDiskSizeGBUkWest
+    // Data Disk
+    deployDataDisk: deployDataDiskUkWest
+    dataDiskSizeGB: dataDiskSizeGBUkWest
+    dataDiskSku: dataDiskSkuUkWest
   }
   dependsOn: [
     privateDnsZone
