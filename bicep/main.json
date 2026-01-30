@@ -1,0 +1,3597 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.3.11034",
+      "templateHash": "1597408460050193226"
+    }
+  },
+  "parameters": {
+    "environment": {
+      "type": "string",
+      "defaultValue": "demo",
+      "metadata": {
+        "description": "The environment name (e.g., demo, dev, test, prod)"
+      }
+    },
+    "workloadName": {
+      "type": "string",
+      "defaultValue": "peering-demo",
+      "metadata": {
+        "description": "The workload/project name"
+      }
+    },
+    "deployUKSouth": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy UK South region"
+      }
+    },
+    "deployUKWest": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy UK West region"
+      }
+    },
+    "deploySwedenCentral": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy Sweden Central region"
+      }
+    },
+    "deployBastion": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy Azure Bastion in Sweden Central"
+      }
+    },
+    "bastionSku": {
+      "type": "string",
+      "defaultValue": "Standard",
+      "allowedValues": [
+        "Basic",
+        "Standard"
+      ],
+      "metadata": {
+        "description": "Bastion SKU"
+      }
+    },
+    "deployVM": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy Windows VM in Sweden Central"
+      }
+    },
+    "vmSize": {
+      "type": "string",
+      "defaultValue": "Standard_B2s",
+      "metadata": {
+        "description": "VM size"
+      }
+    },
+    "vmAdminUsername": {
+      "type": "string",
+      "defaultValue": "azhubadmin",
+      "metadata": {
+        "description": "VM admin username"
+      }
+    },
+    "vmAdminPassword": {
+      "type": "securestring",
+      "metadata": {
+        "description": "VM admin password"
+      }
+    },
+    "windowsOSVersion": {
+      "type": "string",
+      "defaultValue": "2022-datacenter-azure-edition",
+      "allowedValues": [
+        "2019-Datacenter",
+        "2022-Datacenter",
+        "2022-datacenter-azure-edition"
+      ],
+      "metadata": {
+        "description": "Windows OS version"
+      }
+    },
+    "storageAccountSku": {
+      "type": "string",
+      "defaultValue": "Standard_LRS",
+      "allowedValues": [
+        "Standard_LRS",
+        "Standard_GRS",
+        "Standard_RAGRS",
+        "Standard_ZRS",
+        "Premium_LRS"
+      ],
+      "metadata": {
+        "description": "Storage account SKU"
+      }
+    },
+    "ukSouthVNetPrefix": {
+      "type": "string",
+      "defaultValue": "172.16.0.0/16",
+      "metadata": {
+        "description": "UK South VNet address prefix"
+      }
+    },
+    "ukWestVNetPrefix": {
+      "type": "string",
+      "defaultValue": "172.17.0.0/16",
+      "metadata": {
+        "description": "UK West VNet address prefix"
+      }
+    },
+    "swedenCentralVNetPrefix": {
+      "type": "string",
+      "defaultValue": "172.18.0.0/16",
+      "metadata": {
+        "description": "Sweden Central VNet address prefix"
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {
+        "Environment": "[parameters('environment')]",
+        "Workload": "[parameters('workloadName')]",
+        "ManagedBy": "Bicep",
+        "DeploymentDate": "[utcNow('yyyy-MM-dd')]"
+      },
+      "metadata": {
+        "description": "Tags to apply to all resources"
+      }
+    }
+  },
+  "variables": {
+    "privateDnsZoneRgName": "[format('rg-{0}-{1}-dns-001', parameters('workloadName'), parameters('environment'))]",
+    "privateDnsZones": [
+      "[format('privatelink.blob.{0}', environment().suffixes.storage)]",
+      "[format('privatelink.file.{0}', environment().suffixes.storage)]",
+      "[format('privatelink.queue.{0}', environment().suffixes.storage)]",
+      "[format('privatelink.table.{0}', environment().suffixes.storage)]"
+    ]
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('privateDnsZoneRgName')]",
+      "location": "uksouth",
+      "tags": "[parameters('tags')]"
+    },
+    {
+      "copy": {
+        "name": "privateDnsZone",
+        "count": "[length(variables('privateDnsZones'))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('dns-{0}', replace(variables('privateDnsZones')[copyIndex()], '.', '-'))]",
+      "resourceGroup": "[variables('privateDnsZoneRgName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "privateDnsZoneName": {
+            "value": "[variables('privateDnsZones')[copyIndex()]]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "vnetLinks": {
+            "value": []
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.3.11034",
+              "templateHash": "1184917052357557721"
+            }
+          },
+          "parameters": {
+            "privateDnsZoneName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the Private DNS Zone"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the Private DNS Zone"
+              }
+            },
+            "vnetLinks": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "VNet IDs to link to this Private DNS Zone"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "[parameters('privateDnsZoneName')]",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "copy": {
+                "name": "vnetLink",
+                "count": "[length(parameters('vnetLinks'))]"
+              },
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', parameters('privateDnsZoneName'), format('{0}-link', parameters('vnetLinks')[copyIndex()].name))]",
+              "location": "global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[parameters('vnetLinks')[copyIndex()].vnetId]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateDnsZones', parameters('privateDnsZoneName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the Private DNS Zone"
+              },
+              "value": "[resourceId('Microsoft.Network/privateDnsZones', parameters('privateDnsZoneName'))]"
+            },
+            "privateDnsZoneName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the Private DNS Zone"
+              },
+              "value": "[parameters('privateDnsZoneName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('privateDnsZoneRgName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('deployUKSouth')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "deploy-uksouth",
+      "location": "[deployment().location]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "environment": {
+            "value": "[parameters('environment')]"
+          },
+          "workloadName": {
+            "value": "[parameters('workloadName')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "location": {
+            "value": "uksouth"
+          },
+          "regionCode": {
+            "value": "uks"
+          },
+          "vnetAddressPrefix": {
+            "value": "[parameters('ukSouthVNetPrefix')]"
+          },
+          "workloadSubnetPrefix": {
+            "value": "[cidrSubnet(parameters('ukSouthVNetPrefix'), 24, 0)]"
+          },
+          "privateEndpointSubnetPrefix": {
+            "value": "[cidrSubnet(parameters('ukSouthVNetPrefix'), 24, 1)]"
+          },
+          "storageAccountSku": {
+            "value": "[parameters('storageAccountSku')]"
+          },
+          "privateDnsZoneBlobId": {
+            "value": "[resourceId(subscription().subscriptionId, variables('privateDnsZoneRgName'), 'Microsoft.Network/privateDnsZones', variables('privateDnsZones')[0])]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.3.11034",
+              "templateHash": "10136544860111592118"
+            }
+          },
+          "parameters": {
+            "environment": {
+              "type": "string",
+              "metadata": {
+                "description": "The environment name"
+              }
+            },
+            "workloadName": {
+              "type": "string",
+              "metadata": {
+                "description": "The workload/project name"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "metadata": {
+                "description": "Tags to apply to all resources"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "uksouth",
+              "metadata": {
+                "description": "The location for resources"
+              }
+            },
+            "regionCode": {
+              "type": "string",
+              "defaultValue": "uks",
+              "metadata": {
+                "description": "The short region code"
+              }
+            },
+            "vnetAddressPrefix": {
+              "type": "string",
+              "defaultValue": "172.16.0.0/16",
+              "metadata": {
+                "description": "VNet address prefix"
+              }
+            },
+            "workloadSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "172.16.0.0/24",
+              "metadata": {
+                "description": "Workload subnet address prefix"
+              }
+            },
+            "privateEndpointSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "172.16.1.0/24",
+              "metadata": {
+                "description": "Private endpoint subnet address prefix"
+              }
+            },
+            "storageAccountSku": {
+              "type": "string",
+              "defaultValue": "Standard_LRS",
+              "metadata": {
+                "description": "Storage account SKU"
+              }
+            },
+            "privateDnsZoneBlobId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the Private DNS Zone for blob storage"
+              }
+            }
+          },
+          "variables": {
+            "rgName": "[format('rg-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "vnetName": "[format('vnet-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "nsgWorkloadName": "[format('nsg-{0}-{1}-{2}-workload-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "nsgPeName": "[format('nsg-{0}-{1}-{2}-pe-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "storageAccountName": "[toLower(replace(format('st{0}{1}{2}001', parameters('workloadName'), parameters('environment'), parameters('regionCode')), '-', ''))]",
+            "privateEndpointName": "[format('pe-{0}-{1}-{2}-blob-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Resources/resourceGroups",
+              "apiVersion": "2024-03-01",
+              "name": "[variables('rgName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('nsg-workload-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "nsgName": {
+                    "value": "[variables('nsgWorkloadName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "securityRules": {
+                    "value": [
+                      {
+                        "name": "AllowVNetInbound",
+                        "properties": {
+                          "priority": 100,
+                          "direction": "Inbound",
+                          "access": "Allow",
+                          "protocol": "*",
+                          "sourceAddressPrefix": "VirtualNetwork",
+                          "sourcePortRange": "*",
+                          "destinationAddressPrefix": "VirtualNetwork",
+                          "destinationPortRange": "*"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2148897420612408677"
+                    }
+                  },
+                  "parameters": {
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Network Security Group"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the NSG"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the NSG"
+                      }
+                    },
+                    "securityRules": {
+                      "type": "array",
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Custom security rules to add to the NSG"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/networkSecurityGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('nsgName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "securityRules": "[parameters('securityRules')]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "nsgId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the NSG"
+                      },
+                      "value": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsgName'))]"
+                    },
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the NSG"
+                      },
+                      "value": "[parameters('nsgName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('nsg-pe-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "nsgName": {
+                    "value": "[variables('nsgPeName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "securityRules": {
+                    "value": []
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2148897420612408677"
+                    }
+                  },
+                  "parameters": {
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Network Security Group"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the NSG"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the NSG"
+                      }
+                    },
+                    "securityRules": {
+                      "type": "array",
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Custom security rules to add to the NSG"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/networkSecurityGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('nsgName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "securityRules": "[parameters('securityRules')]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "nsgId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the NSG"
+                      },
+                      "value": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsgName'))]"
+                    },
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the NSG"
+                      },
+                      "value": "[parameters('nsgName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('vnet-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "vnetName": {
+                    "value": "[variables('vnetName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "addressPrefix": {
+                    "value": "[parameters('vnetAddressPrefix')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "subnets": {
+                    "value": [
+                      {
+                        "name": "snet-workload",
+                        "addressPrefix": "[parameters('workloadSubnetPrefix')]",
+                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value]"
+                      },
+                      {
+                        "name": "snet-private-endpoints",
+                        "addressPrefix": "[parameters('privateEndpointSubnetPrefix')]",
+                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value]"
+                      }
+                    ]
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2235434010096517932"
+                    }
+                  },
+                  "parameters": {
+                    "vnetName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Virtual Network"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the VNet"
+                      }
+                    },
+                    "addressPrefix": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The address space for the VNet"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the VNet"
+                      }
+                    },
+                    "subnets": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "Subnets to create in the VNet"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/virtualNetworks",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('vnetName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "copy": [
+                          {
+                            "name": "subnets",
+                            "count": "[length(parameters('subnets'))]",
+                            "input": {
+                              "name": "[parameters('subnets')[copyIndex('subnets')].name]",
+                              "properties": {
+                                "addressPrefix": "[parameters('subnets')[copyIndex('subnets')].addressPrefix]",
+                                "networkSecurityGroup": "[if(and(contains(parameters('subnets')[copyIndex('subnets')], 'nsgId'), not(empty(coalesce(tryGet(parameters('subnets')[copyIndex('subnets')], 'nsgId'), '')))), createObject('id', parameters('subnets')[copyIndex('subnets')].nsgId), null())]",
+                                "privateEndpointNetworkPolicies": "[if(equals(parameters('subnets')[copyIndex('subnets')].name, 'AzureBastionSubnet'), 'Disabled', 'Enabled')]",
+                                "delegations": "[if(contains(parameters('subnets')[copyIndex('subnets')], 'delegations'), parameters('subnets')[copyIndex('subnets')].delegations, createArray())]"
+                              }
+                            }
+                          }
+                        ],
+                        "addressSpace": {
+                          "addressPrefixes": [
+                            "[parameters('addressPrefix')]"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "vnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the VNet"
+                      },
+                      "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+                    },
+                    "vnetName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the VNet"
+                      },
+                      "value": "[parameters('vnetName')]"
+                    },
+                    "subnets": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "The subnets created in the VNet"
+                      },
+                      "copy": {
+                        "count": "[length(parameters('subnets'))]",
+                        "input": {
+                          "name": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].name]",
+                          "id": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].id]",
+                          "addressPrefix": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].properties.addressPrefix]"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode')))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode')))]",
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('storage-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "storageAccountName": {
+                    "value": "[variables('storageAccountName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "skuName": {
+                    "value": "[parameters('storageAccountSku')]"
+                  },
+                  "disablePublicNetworkAccess": {
+                    "value": true
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "11889303990770801151"
+                    }
+                  },
+                  "parameters": {
+                    "storageAccountName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Storage Account"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the Storage Account"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the Storage Account"
+                      }
+                    },
+                    "skuName": {
+                      "type": "string",
+                      "defaultValue": "Standard_LRS",
+                      "allowedValues": [
+                        "Standard_LRS",
+                        "Standard_GRS",
+                        "Standard_RAGRS",
+                        "Standard_ZRS",
+                        "Premium_LRS"
+                      ],
+                      "metadata": {
+                        "description": "The SKU of the Storage Account"
+                      }
+                    },
+                    "disablePublicNetworkAccess": {
+                      "type": "bool",
+                      "defaultValue": true,
+                      "metadata": {
+                        "description": "Whether to disable public network access"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Storage/storageAccounts",
+                      "apiVersion": "2023-05-01",
+                      "name": "[parameters('storageAccountName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "[parameters('skuName')]"
+                      },
+                      "kind": "StorageV2",
+                      "properties": {
+                        "accessTier": "Hot",
+                        "publicNetworkAccess": "[if(parameters('disablePublicNetworkAccess'), 'Disabled', 'Enabled')]",
+                        "allowBlobPublicAccess": false,
+                        "allowSharedKeyAccess": false,
+                        "minimumTlsVersion": "TLS1_2",
+                        "supportsHttpsTrafficOnly": true,
+                        "networkAcls": {
+                          "defaultAction": "Deny",
+                          "bypass": "AzureServices"
+                        },
+                        "encryption": {
+                          "services": {
+                            "blob": {
+                              "enabled": true,
+                              "keyType": "Account"
+                            },
+                            "file": {
+                              "enabled": true,
+                              "keyType": "Account"
+                            }
+                          },
+                          "keySource": "Microsoft.Storage"
+                        }
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "storageAccountId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Storage Account"
+                      },
+                      "value": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]"
+                    },
+                    "storageAccountName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Storage Account"
+                      },
+                      "value": "[parameters('storageAccountName')]"
+                    },
+                    "primaryEndpoints": {
+                      "type": "object",
+                      "metadata": {
+                        "description": "The primary endpoints of the Storage Account"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2023-05-01').primaryEndpoints]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('pe-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "privateEndpointName": {
+                    "value": "[variables('privateEndpointName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "subnetId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[1].id]"
+                  },
+                  "privateLinkServiceId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+                  },
+                  "groupIds": {
+                    "value": [
+                      "blob"
+                    ]
+                  },
+                  "privateDnsZoneId": {
+                    "value": "[parameters('privateDnsZoneBlobId')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "5681009259746881148"
+                    }
+                  },
+                  "parameters": {
+                    "privateEndpointName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Private Endpoint"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the Private Endpoint"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the Private Endpoint"
+                      }
+                    },
+                    "subnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the subnet for the Private Endpoint"
+                      }
+                    },
+                    "privateLinkServiceId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the service to connect to"
+                      }
+                    },
+                    "groupIds": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "The group IDs for the Private Endpoint"
+                      }
+                    },
+                    "privateDnsZoneId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Private DNS Zone"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/privateEndpoints",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('privateEndpointName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "subnet": {
+                          "id": "[parameters('subnetId')]"
+                        },
+                        "privateLinkServiceConnections": [
+                          {
+                            "name": "[parameters('privateEndpointName')]",
+                            "properties": {
+                              "privateLinkServiceId": "[parameters('privateLinkServiceId')]",
+                              "groupIds": "[parameters('groupIds')]"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[format('{0}/{1}', parameters('privateEndpointName'), 'default')]",
+                      "properties": {
+                        "privateDnsZoneConfigs": [
+                          {
+                            "name": "config",
+                            "properties": {
+                              "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                            }
+                          }
+                        ]
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Network/privateEndpoints', parameters('privateEndpointName'))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "privateEndpointId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Private Endpoint"
+                      },
+                      "value": "[resourceId('Microsoft.Network/privateEndpoints', parameters('privateEndpointName'))]"
+                    },
+                    "privateEndpointName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Private Endpoint"
+                      },
+                      "value": "[parameters('privateEndpointName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode')))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "resourceGroupName": {
+              "type": "string",
+              "value": "[variables('rgName')]"
+            },
+            "resourceGroupId": {
+              "type": "string",
+              "value": "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+            },
+            "vnetId": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetId.value]"
+            },
+            "vnetName": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetName.value]"
+            },
+            "storageAccountId": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+            },
+            "storageAccountName": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountName.value]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('privateDnsZoneRgName'))]",
+        "privateDnsZone"
+      ]
+    },
+    {
+      "condition": "[parameters('deployUKWest')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "deploy-ukwest",
+      "location": "[deployment().location]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "environment": {
+            "value": "[parameters('environment')]"
+          },
+          "workloadName": {
+            "value": "[parameters('workloadName')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "location": {
+            "value": "ukwest"
+          },
+          "regionCode": {
+            "value": "ukw"
+          },
+          "vnetAddressPrefix": {
+            "value": "[parameters('ukWestVNetPrefix')]"
+          },
+          "workloadSubnetPrefix": {
+            "value": "[cidrSubnet(parameters('ukWestVNetPrefix'), 24, 0)]"
+          },
+          "privateEndpointSubnetPrefix": {
+            "value": "[cidrSubnet(parameters('ukWestVNetPrefix'), 24, 1)]"
+          },
+          "storageAccountSku": {
+            "value": "[parameters('storageAccountSku')]"
+          },
+          "privateDnsZoneBlobId": {
+            "value": "[resourceId(subscription().subscriptionId, variables('privateDnsZoneRgName'), 'Microsoft.Network/privateDnsZones', variables('privateDnsZones')[0])]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.3.11034",
+              "templateHash": "7830301671912555756"
+            }
+          },
+          "parameters": {
+            "environment": {
+              "type": "string",
+              "metadata": {
+                "description": "The environment name"
+              }
+            },
+            "workloadName": {
+              "type": "string",
+              "metadata": {
+                "description": "The workload/project name"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "metadata": {
+                "description": "Tags to apply to all resources"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "ukwest",
+              "metadata": {
+                "description": "The location for resources"
+              }
+            },
+            "regionCode": {
+              "type": "string",
+              "defaultValue": "ukw",
+              "metadata": {
+                "description": "The short region code"
+              }
+            },
+            "vnetAddressPrefix": {
+              "type": "string",
+              "defaultValue": "172.17.0.0/16",
+              "metadata": {
+                "description": "VNet address prefix"
+              }
+            },
+            "workloadSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "172.17.0.0/24",
+              "metadata": {
+                "description": "Workload subnet address prefix"
+              }
+            },
+            "privateEndpointSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "172.17.1.0/24",
+              "metadata": {
+                "description": "Private endpoint subnet address prefix"
+              }
+            },
+            "storageAccountSku": {
+              "type": "string",
+              "defaultValue": "Standard_LRS",
+              "metadata": {
+                "description": "Storage account SKU"
+              }
+            },
+            "privateDnsZoneBlobId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the Private DNS Zone for blob storage"
+              }
+            }
+          },
+          "variables": {
+            "rgName": "[format('rg-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "vnetName": "[format('vnet-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "nsgWorkloadName": "[format('nsg-{0}-{1}-{2}-workload-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "nsgPeName": "[format('nsg-{0}-{1}-{2}-pe-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "storageAccountName": "[toLower(replace(format('st{0}{1}{2}001', parameters('workloadName'), parameters('environment'), parameters('regionCode')), '-', ''))]",
+            "privateEndpointName": "[format('pe-{0}-{1}-{2}-blob-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Resources/resourceGroups",
+              "apiVersion": "2024-03-01",
+              "name": "[variables('rgName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('nsg-workload-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "nsgName": {
+                    "value": "[variables('nsgWorkloadName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "securityRules": {
+                    "value": [
+                      {
+                        "name": "AllowVNetInbound",
+                        "properties": {
+                          "priority": 100,
+                          "direction": "Inbound",
+                          "access": "Allow",
+                          "protocol": "*",
+                          "sourceAddressPrefix": "VirtualNetwork",
+                          "sourcePortRange": "*",
+                          "destinationAddressPrefix": "VirtualNetwork",
+                          "destinationPortRange": "*"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2148897420612408677"
+                    }
+                  },
+                  "parameters": {
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Network Security Group"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the NSG"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the NSG"
+                      }
+                    },
+                    "securityRules": {
+                      "type": "array",
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Custom security rules to add to the NSG"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/networkSecurityGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('nsgName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "securityRules": "[parameters('securityRules')]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "nsgId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the NSG"
+                      },
+                      "value": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsgName'))]"
+                    },
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the NSG"
+                      },
+                      "value": "[parameters('nsgName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('nsg-pe-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "nsgName": {
+                    "value": "[variables('nsgPeName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "securityRules": {
+                    "value": []
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2148897420612408677"
+                    }
+                  },
+                  "parameters": {
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Network Security Group"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the NSG"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the NSG"
+                      }
+                    },
+                    "securityRules": {
+                      "type": "array",
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Custom security rules to add to the NSG"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/networkSecurityGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('nsgName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "securityRules": "[parameters('securityRules')]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "nsgId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the NSG"
+                      },
+                      "value": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsgName'))]"
+                    },
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the NSG"
+                      },
+                      "value": "[parameters('nsgName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('vnet-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "vnetName": {
+                    "value": "[variables('vnetName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "addressPrefix": {
+                    "value": "[parameters('vnetAddressPrefix')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "subnets": {
+                    "value": [
+                      {
+                        "name": "snet-workload",
+                        "addressPrefix": "[parameters('workloadSubnetPrefix')]",
+                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value]"
+                      },
+                      {
+                        "name": "snet-private-endpoints",
+                        "addressPrefix": "[parameters('privateEndpointSubnetPrefix')]",
+                        "nsgId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value]"
+                      }
+                    ]
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2235434010096517932"
+                    }
+                  },
+                  "parameters": {
+                    "vnetName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Virtual Network"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the VNet"
+                      }
+                    },
+                    "addressPrefix": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The address space for the VNet"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the VNet"
+                      }
+                    },
+                    "subnets": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "Subnets to create in the VNet"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/virtualNetworks",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('vnetName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "copy": [
+                          {
+                            "name": "subnets",
+                            "count": "[length(parameters('subnets'))]",
+                            "input": {
+                              "name": "[parameters('subnets')[copyIndex('subnets')].name]",
+                              "properties": {
+                                "addressPrefix": "[parameters('subnets')[copyIndex('subnets')].addressPrefix]",
+                                "networkSecurityGroup": "[if(and(contains(parameters('subnets')[copyIndex('subnets')], 'nsgId'), not(empty(coalesce(tryGet(parameters('subnets')[copyIndex('subnets')], 'nsgId'), '')))), createObject('id', parameters('subnets')[copyIndex('subnets')].nsgId), null())]",
+                                "privateEndpointNetworkPolicies": "[if(equals(parameters('subnets')[copyIndex('subnets')].name, 'AzureBastionSubnet'), 'Disabled', 'Enabled')]",
+                                "delegations": "[if(contains(parameters('subnets')[copyIndex('subnets')], 'delegations'), parameters('subnets')[copyIndex('subnets')].delegations, createArray())]"
+                              }
+                            }
+                          }
+                        ],
+                        "addressSpace": {
+                          "addressPrefixes": [
+                            "[parameters('addressPrefix')]"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "vnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the VNet"
+                      },
+                      "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+                    },
+                    "vnetName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the VNet"
+                      },
+                      "value": "[parameters('vnetName')]"
+                    },
+                    "subnets": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "The subnets created in the VNet"
+                      },
+                      "copy": {
+                        "count": "[length(parameters('subnets'))]",
+                        "input": {
+                          "name": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].name]",
+                          "id": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].id]",
+                          "addressPrefix": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].properties.addressPrefix]"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode')))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode')))]",
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('storage-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "storageAccountName": {
+                    "value": "[variables('storageAccountName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "skuName": {
+                    "value": "[parameters('storageAccountSku')]"
+                  },
+                  "disablePublicNetworkAccess": {
+                    "value": true
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "11889303990770801151"
+                    }
+                  },
+                  "parameters": {
+                    "storageAccountName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Storage Account"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the Storage Account"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the Storage Account"
+                      }
+                    },
+                    "skuName": {
+                      "type": "string",
+                      "defaultValue": "Standard_LRS",
+                      "allowedValues": [
+                        "Standard_LRS",
+                        "Standard_GRS",
+                        "Standard_RAGRS",
+                        "Standard_ZRS",
+                        "Premium_LRS"
+                      ],
+                      "metadata": {
+                        "description": "The SKU of the Storage Account"
+                      }
+                    },
+                    "disablePublicNetworkAccess": {
+                      "type": "bool",
+                      "defaultValue": true,
+                      "metadata": {
+                        "description": "Whether to disable public network access"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Storage/storageAccounts",
+                      "apiVersion": "2023-05-01",
+                      "name": "[parameters('storageAccountName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "[parameters('skuName')]"
+                      },
+                      "kind": "StorageV2",
+                      "properties": {
+                        "accessTier": "Hot",
+                        "publicNetworkAccess": "[if(parameters('disablePublicNetworkAccess'), 'Disabled', 'Enabled')]",
+                        "allowBlobPublicAccess": false,
+                        "allowSharedKeyAccess": false,
+                        "minimumTlsVersion": "TLS1_2",
+                        "supportsHttpsTrafficOnly": true,
+                        "networkAcls": {
+                          "defaultAction": "Deny",
+                          "bypass": "AzureServices"
+                        },
+                        "encryption": {
+                          "services": {
+                            "blob": {
+                              "enabled": true,
+                              "keyType": "Account"
+                            },
+                            "file": {
+                              "enabled": true,
+                              "keyType": "Account"
+                            }
+                          },
+                          "keySource": "Microsoft.Storage"
+                        }
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "storageAccountId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Storage Account"
+                      },
+                      "value": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]"
+                    },
+                    "storageAccountName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Storage Account"
+                      },
+                      "value": "[parameters('storageAccountName')]"
+                    },
+                    "primaryEndpoints": {
+                      "type": "object",
+                      "metadata": {
+                        "description": "The primary endpoints of the Storage Account"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2023-05-01').primaryEndpoints]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('pe-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "privateEndpointName": {
+                    "value": "[variables('privateEndpointName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "subnetId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[1].id]"
+                  },
+                  "privateLinkServiceId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+                  },
+                  "groupIds": {
+                    "value": [
+                      "blob"
+                    ]
+                  },
+                  "privateDnsZoneId": {
+                    "value": "[parameters('privateDnsZoneBlobId')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "5681009259746881148"
+                    }
+                  },
+                  "parameters": {
+                    "privateEndpointName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Private Endpoint"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the Private Endpoint"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the Private Endpoint"
+                      }
+                    },
+                    "subnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the subnet for the Private Endpoint"
+                      }
+                    },
+                    "privateLinkServiceId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the service to connect to"
+                      }
+                    },
+                    "groupIds": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "The group IDs for the Private Endpoint"
+                      }
+                    },
+                    "privateDnsZoneId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Private DNS Zone"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/privateEndpoints",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('privateEndpointName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "subnet": {
+                          "id": "[parameters('subnetId')]"
+                        },
+                        "privateLinkServiceConnections": [
+                          {
+                            "name": "[parameters('privateEndpointName')]",
+                            "properties": {
+                              "privateLinkServiceId": "[parameters('privateLinkServiceId')]",
+                              "groupIds": "[parameters('groupIds')]"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[format('{0}/{1}', parameters('privateEndpointName'), 'default')]",
+                      "properties": {
+                        "privateDnsZoneConfigs": [
+                          {
+                            "name": "config",
+                            "properties": {
+                              "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                            }
+                          }
+                        ]
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Network/privateEndpoints', parameters('privateEndpointName'))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "privateEndpointId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Private Endpoint"
+                      },
+                      "value": "[resourceId('Microsoft.Network/privateEndpoints', parameters('privateEndpointName'))]"
+                    },
+                    "privateEndpointName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Private Endpoint"
+                      },
+                      "value": "[parameters('privateEndpointName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode')))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "resourceGroupName": {
+              "type": "string",
+              "value": "[variables('rgName')]"
+            },
+            "resourceGroupId": {
+              "type": "string",
+              "value": "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+            },
+            "vnetId": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetId.value]"
+            },
+            "vnetName": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetName.value]"
+            },
+            "storageAccountId": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+            },
+            "storageAccountName": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountName.value]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('privateDnsZoneRgName'))]",
+        "privateDnsZone"
+      ]
+    },
+    {
+      "condition": "[parameters('deploySwedenCentral')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "deploy-swedencentral",
+      "location": "[deployment().location]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "environment": {
+            "value": "[parameters('environment')]"
+          },
+          "workloadName": {
+            "value": "[parameters('workloadName')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "location": {
+            "value": "swedencentral"
+          },
+          "regionCode": {
+            "value": "swe"
+          },
+          "vnetAddressPrefix": {
+            "value": "[parameters('swedenCentralVNetPrefix')]"
+          },
+          "workloadSubnetPrefix": {
+            "value": "[cidrSubnet(parameters('swedenCentralVNetPrefix'), 24, 0)]"
+          },
+          "privateEndpointSubnetPrefix": {
+            "value": "[cidrSubnet(parameters('swedenCentralVNetPrefix'), 24, 1)]"
+          },
+          "bastionSubnetPrefix": {
+            "value": "[cidrSubnet(parameters('swedenCentralVNetPrefix'), 27, 64)]"
+          },
+          "storageAccountSku": {
+            "value": "[parameters('storageAccountSku')]"
+          },
+          "deployBastion": {
+            "value": "[parameters('deployBastion')]"
+          },
+          "bastionSku": {
+            "value": "[parameters('bastionSku')]"
+          },
+          "deployVM": {
+            "value": "[parameters('deployVM')]"
+          },
+          "vmSize": {
+            "value": "[parameters('vmSize')]"
+          },
+          "vmAdminUsername": {
+            "value": "[parameters('vmAdminUsername')]"
+          },
+          "vmAdminPassword": {
+            "value": "[parameters('vmAdminPassword')]"
+          },
+          "windowsOSVersion": {
+            "value": "[parameters('windowsOSVersion')]"
+          },
+          "privateDnsZoneBlobId": {
+            "value": "[resourceId(subscription().subscriptionId, variables('privateDnsZoneRgName'), 'Microsoft.Network/privateDnsZones', variables('privateDnsZones')[0])]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.3.11034",
+              "templateHash": "5823085515119959877"
+            }
+          },
+          "parameters": {
+            "environment": {
+              "type": "string",
+              "metadata": {
+                "description": "The environment name"
+              }
+            },
+            "workloadName": {
+              "type": "string",
+              "metadata": {
+                "description": "The workload/project name"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "metadata": {
+                "description": "Tags to apply to all resources"
+              }
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "swedencentral",
+              "metadata": {
+                "description": "The location for resources"
+              }
+            },
+            "regionCode": {
+              "type": "string",
+              "defaultValue": "swe",
+              "metadata": {
+                "description": "The short region code"
+              }
+            },
+            "vnetAddressPrefix": {
+              "type": "string",
+              "defaultValue": "172.18.0.0/16",
+              "metadata": {
+                "description": "VNet address prefix"
+              }
+            },
+            "workloadSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "172.18.0.0/24",
+              "metadata": {
+                "description": "Workload subnet address prefix"
+              }
+            },
+            "privateEndpointSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "172.18.1.0/24",
+              "metadata": {
+                "description": "Private endpoint subnet address prefix"
+              }
+            },
+            "bastionSubnetPrefix": {
+              "type": "string",
+              "defaultValue": "172.18.2.0/27",
+              "metadata": {
+                "description": "Bastion subnet address prefix"
+              }
+            },
+            "storageAccountSku": {
+              "type": "string",
+              "defaultValue": "Standard_LRS",
+              "metadata": {
+                "description": "Storage account SKU"
+              }
+            },
+            "deployBastion": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Deploy Azure Bastion"
+              }
+            },
+            "bastionSku": {
+              "type": "string",
+              "defaultValue": "Standard",
+              "metadata": {
+                "description": "Bastion SKU"
+              }
+            },
+            "deployVM": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Deploy Windows VM"
+              }
+            },
+            "vmSize": {
+              "type": "string",
+              "defaultValue": "Standard_B2s",
+              "metadata": {
+                "description": "VM size"
+              }
+            },
+            "vmAdminUsername": {
+              "type": "string",
+              "metadata": {
+                "description": "VM admin username"
+              }
+            },
+            "vmAdminPassword": {
+              "type": "securestring",
+              "metadata": {
+                "description": "VM admin password"
+              }
+            },
+            "windowsOSVersion": {
+              "type": "string",
+              "defaultValue": "2022-datacenter-azure-edition",
+              "metadata": {
+                "description": "Windows OS version"
+              }
+            },
+            "privateDnsZoneBlobId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the Private DNS Zone for blob storage"
+              }
+            }
+          },
+          "variables": {
+            "rgName": "[format('rg-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "vnetName": "[format('vnet-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "nsgWorkloadName": "[format('nsg-{0}-{1}-{2}-workload-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "nsgPeName": "[format('nsg-{0}-{1}-{2}-pe-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "bastionName": "[format('bas-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "storageAccountName": "[toLower(replace(format('st{0}{1}{2}001', parameters('workloadName'), parameters('environment'), parameters('regionCode')), '-', ''))]",
+            "privateEndpointName": "[format('pe-{0}-{1}-{2}-blob-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]",
+            "vmName": "[format('vm-{0}-{1}-{2}-001', parameters('workloadName'), parameters('environment'), parameters('regionCode'))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Resources/resourceGroups",
+              "apiVersion": "2024-03-01",
+              "name": "[variables('rgName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('nsg-workload-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "nsgName": {
+                    "value": "[variables('nsgWorkloadName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "securityRules": {
+                    "value": [
+                      {
+                        "name": "AllowVNetInbound",
+                        "properties": {
+                          "priority": 100,
+                          "direction": "Inbound",
+                          "access": "Allow",
+                          "protocol": "*",
+                          "sourceAddressPrefix": "VirtualNetwork",
+                          "sourcePortRange": "*",
+                          "destinationAddressPrefix": "VirtualNetwork",
+                          "destinationPortRange": "*"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2148897420612408677"
+                    }
+                  },
+                  "parameters": {
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Network Security Group"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the NSG"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the NSG"
+                      }
+                    },
+                    "securityRules": {
+                      "type": "array",
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Custom security rules to add to the NSG"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/networkSecurityGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('nsgName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "securityRules": "[parameters('securityRules')]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "nsgId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the NSG"
+                      },
+                      "value": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsgName'))]"
+                    },
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the NSG"
+                      },
+                      "value": "[parameters('nsgName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('nsg-pe-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "nsgName": {
+                    "value": "[variables('nsgPeName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "securityRules": {
+                    "value": []
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2148897420612408677"
+                    }
+                  },
+                  "parameters": {
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Network Security Group"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the NSG"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the NSG"
+                      }
+                    },
+                    "securityRules": {
+                      "type": "array",
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Custom security rules to add to the NSG"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/networkSecurityGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('nsgName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "securityRules": "[parameters('securityRules')]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "nsgId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the NSG"
+                      },
+                      "value": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsgName'))]"
+                    },
+                    "nsgName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the NSG"
+                      },
+                      "value": "[parameters('nsgName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('vnet-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "vnetName": {
+                    "value": "[variables('vnetName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "addressPrefix": {
+                    "value": "[parameters('vnetAddressPrefix')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "subnets": {
+                    "value": "[concat(createArray(createObject('name', 'snet-workload', 'addressPrefix', parameters('workloadSubnetPrefix'), 'nsgId', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value), createObject('name', 'snet-private-endpoints', 'addressPrefix', parameters('privateEndpointSubnetPrefix'), 'nsgId', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode'))), '2025-04-01').outputs.nsgId.value)), if(parameters('deployBastion'), createArray(createObject('name', 'AzureBastionSubnet', 'addressPrefix', parameters('bastionSubnetPrefix'))), createArray()))]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "2235434010096517932"
+                    }
+                  },
+                  "parameters": {
+                    "vnetName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Virtual Network"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the VNet"
+                      }
+                    },
+                    "addressPrefix": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The address space for the VNet"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the VNet"
+                      }
+                    },
+                    "subnets": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "Subnets to create in the VNet"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/virtualNetworks",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('vnetName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "copy": [
+                          {
+                            "name": "subnets",
+                            "count": "[length(parameters('subnets'))]",
+                            "input": {
+                              "name": "[parameters('subnets')[copyIndex('subnets')].name]",
+                              "properties": {
+                                "addressPrefix": "[parameters('subnets')[copyIndex('subnets')].addressPrefix]",
+                                "networkSecurityGroup": "[if(and(contains(parameters('subnets')[copyIndex('subnets')], 'nsgId'), not(empty(coalesce(tryGet(parameters('subnets')[copyIndex('subnets')], 'nsgId'), '')))), createObject('id', parameters('subnets')[copyIndex('subnets')].nsgId), null())]",
+                                "privateEndpointNetworkPolicies": "[if(equals(parameters('subnets')[copyIndex('subnets')].name, 'AzureBastionSubnet'), 'Disabled', 'Enabled')]",
+                                "delegations": "[if(contains(parameters('subnets')[copyIndex('subnets')], 'delegations'), parameters('subnets')[copyIndex('subnets')].delegations, createArray())]"
+                              }
+                            }
+                          }
+                        ],
+                        "addressSpace": {
+                          "addressPrefixes": [
+                            "[parameters('addressPrefix')]"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "vnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the VNet"
+                      },
+                      "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+                    },
+                    "vnetName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the VNet"
+                      },
+                      "value": "[parameters('vnetName')]"
+                    },
+                    "subnets": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "The subnets created in the VNet"
+                      },
+                      "copy": {
+                        "count": "[length(parameters('subnets'))]",
+                        "input": {
+                          "name": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].name]",
+                          "id": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].id]",
+                          "addressPrefix": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')), '2024-01-01').subnets[copyIndex()].properties.addressPrefix]"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-pe-{0}', parameters('regionCode')))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('nsg-workload-{0}', parameters('regionCode')))]",
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('deployBastion')]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('bastion-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "bastionName": {
+                    "value": "[variables('bastionName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "bastionSubnetId": "[if(parameters('deployBastion'), createObject('value', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[2].id), createObject('value', ''))]",
+                  "bastionSku": {
+                    "value": "[parameters('bastionSku')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "12089235539752281509"
+                    }
+                  },
+                  "parameters": {
+                    "bastionName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Azure Bastion"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the Bastion"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the Bastion"
+                      }
+                    },
+                    "bastionSubnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Bastion subnet"
+                      }
+                    },
+                    "bastionSku": {
+                      "type": "string",
+                      "defaultValue": "Standard",
+                      "allowedValues": [
+                        "Basic",
+                        "Standard"
+                      ],
+                      "metadata": {
+                        "description": "The SKU of the Bastion"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/publicIPAddresses",
+                      "apiVersion": "2024-01-01",
+                      "name": "[format('{0}-pip', parameters('bastionName'))]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "Standard"
+                      },
+                      "properties": {
+                        "publicIPAllocationMethod": "Static",
+                        "publicIPAddressVersion": "IPv4"
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Network/bastionHosts",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('bastionName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "[parameters('bastionSku')]"
+                      },
+                      "properties": {
+                        "ipConfigurations": [
+                          {
+                            "name": "ipConfig",
+                            "properties": {
+                              "subnet": {
+                                "id": "[parameters('bastionSubnetId')]"
+                              },
+                              "publicIPAddress": {
+                                "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip', parameters('bastionName')))]"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip', parameters('bastionName')))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "bastionId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Bastion"
+                      },
+                      "value": "[resourceId('Microsoft.Network/bastionHosts', parameters('bastionName'))]"
+                    },
+                    "bastionName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Bastion"
+                      },
+                      "value": "[parameters('bastionName')]"
+                    },
+                    "publicIpId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The public IP address ID"
+                      },
+                      "value": "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip', parameters('bastionName')))]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('storage-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "storageAccountName": {
+                    "value": "[variables('storageAccountName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "skuName": {
+                    "value": "[parameters('storageAccountSku')]"
+                  },
+                  "disablePublicNetworkAccess": {
+                    "value": true
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "11889303990770801151"
+                    }
+                  },
+                  "parameters": {
+                    "storageAccountName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Storage Account"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the Storage Account"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the Storage Account"
+                      }
+                    },
+                    "skuName": {
+                      "type": "string",
+                      "defaultValue": "Standard_LRS",
+                      "allowedValues": [
+                        "Standard_LRS",
+                        "Standard_GRS",
+                        "Standard_RAGRS",
+                        "Standard_ZRS",
+                        "Premium_LRS"
+                      ],
+                      "metadata": {
+                        "description": "The SKU of the Storage Account"
+                      }
+                    },
+                    "disablePublicNetworkAccess": {
+                      "type": "bool",
+                      "defaultValue": true,
+                      "metadata": {
+                        "description": "Whether to disable public network access"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Storage/storageAccounts",
+                      "apiVersion": "2023-05-01",
+                      "name": "[parameters('storageAccountName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "[parameters('skuName')]"
+                      },
+                      "kind": "StorageV2",
+                      "properties": {
+                        "accessTier": "Hot",
+                        "publicNetworkAccess": "[if(parameters('disablePublicNetworkAccess'), 'Disabled', 'Enabled')]",
+                        "allowBlobPublicAccess": false,
+                        "allowSharedKeyAccess": false,
+                        "minimumTlsVersion": "TLS1_2",
+                        "supportsHttpsTrafficOnly": true,
+                        "networkAcls": {
+                          "defaultAction": "Deny",
+                          "bypass": "AzureServices"
+                        },
+                        "encryption": {
+                          "services": {
+                            "blob": {
+                              "enabled": true,
+                              "keyType": "Account"
+                            },
+                            "file": {
+                              "enabled": true,
+                              "keyType": "Account"
+                            }
+                          },
+                          "keySource": "Microsoft.Storage"
+                        }
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "storageAccountId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Storage Account"
+                      },
+                      "value": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]"
+                    },
+                    "storageAccountName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Storage Account"
+                      },
+                      "value": "[parameters('storageAccountName')]"
+                    },
+                    "primaryEndpoints": {
+                      "type": "object",
+                      "metadata": {
+                        "description": "The primary endpoints of the Storage Account"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2023-05-01').primaryEndpoints]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('pe-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "privateEndpointName": {
+                    "value": "[variables('privateEndpointName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "subnetId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[1].id]"
+                  },
+                  "privateLinkServiceId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+                  },
+                  "groupIds": {
+                    "value": [
+                      "blob"
+                    ]
+                  },
+                  "privateDnsZoneId": {
+                    "value": "[parameters('privateDnsZoneBlobId')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "5681009259746881148"
+                    }
+                  },
+                  "parameters": {
+                    "privateEndpointName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Private Endpoint"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the Private Endpoint"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the Private Endpoint"
+                      }
+                    },
+                    "subnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the subnet for the Private Endpoint"
+                      }
+                    },
+                    "privateLinkServiceId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the service to connect to"
+                      }
+                    },
+                    "groupIds": {
+                      "type": "array",
+                      "metadata": {
+                        "description": "The group IDs for the Private Endpoint"
+                      }
+                    },
+                    "privateDnsZoneId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Private DNS Zone"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/privateEndpoints",
+                      "apiVersion": "2024-01-01",
+                      "name": "[parameters('privateEndpointName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "subnet": {
+                          "id": "[parameters('subnetId')]"
+                        },
+                        "privateLinkServiceConnections": [
+                          {
+                            "name": "[parameters('privateEndpointName')]",
+                            "properties": {
+                              "privateLinkServiceId": "[parameters('privateLinkServiceId')]",
+                              "groupIds": "[parameters('groupIds')]"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+                      "apiVersion": "2024-01-01",
+                      "name": "[format('{0}/{1}', parameters('privateEndpointName'), 'default')]",
+                      "properties": {
+                        "privateDnsZoneConfigs": [
+                          {
+                            "name": "config",
+                            "properties": {
+                              "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                            }
+                          }
+                        ]
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Network/privateEndpoints', parameters('privateEndpointName'))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "privateEndpointId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the Private Endpoint"
+                      },
+                      "value": "[resourceId('Microsoft.Network/privateEndpoints', parameters('privateEndpointName'))]"
+                    },
+                    "privateEndpointName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Private Endpoint"
+                      },
+                      "value": "[parameters('privateEndpointName')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode')))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode')))]"
+              ]
+            },
+            {
+              "condition": "[parameters('deployVM')]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('vm-{0}', parameters('regionCode'))]",
+              "resourceGroup": "[variables('rgName')]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "vmName": {
+                    "value": "[variables('vmName')]"
+                  },
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "vmSize": {
+                    "value": "[parameters('vmSize')]"
+                  },
+                  "subnetId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.subnets.value[0].id]"
+                  },
+                  "adminUsername": {
+                    "value": "[parameters('vmAdminUsername')]"
+                  },
+                  "adminPassword": {
+                    "value": "[parameters('vmAdminPassword')]"
+                  },
+                  "windowsOSVersion": {
+                    "value": "[parameters('windowsOSVersion')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.38.3.11034",
+                      "templateHash": "15333935569262754649"
+                    }
+                  },
+                  "parameters": {
+                    "vmName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the Virtual Machine"
+                      }
+                    },
+                    "location": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The location for the VM"
+                      }
+                    },
+                    "tags": {
+                      "type": "object",
+                      "defaultValue": {},
+                      "metadata": {
+                        "description": "Tags to apply to the VM"
+                      }
+                    },
+                    "vmSize": {
+                      "type": "string",
+                      "defaultValue": "Standard_B2s",
+                      "metadata": {
+                        "description": "The size of the Virtual Machine"
+                      }
+                    },
+                    "subnetId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the subnet for the VM"
+                      }
+                    },
+                    "adminUsername": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The admin username for the VM"
+                      }
+                    },
+                    "adminPassword": {
+                      "type": "securestring",
+                      "metadata": {
+                        "description": "The admin password for the VM"
+                      }
+                    },
+                    "windowsOSVersion": {
+                      "type": "string",
+                      "defaultValue": "2022-datacenter-azure-edition",
+                      "allowedValues": [
+                        "2019-Datacenter",
+                        "2022-Datacenter",
+                        "2022-datacenter-azure-edition"
+                      ],
+                      "metadata": {
+                        "description": "The Windows Server version"
+                      }
+                    },
+                    "timeZone": {
+                      "type": "string",
+                      "defaultValue": "GMT Standard Time",
+                      "metadata": {
+                        "description": "The time zone for the VM"
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Network/networkInterfaces",
+                      "apiVersion": "2024-01-01",
+                      "name": "[format('{0}-nic', parameters('vmName'))]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "ipConfigurations": [
+                          {
+                            "name": "ipconfig1",
+                            "properties": {
+                              "subnet": {
+                                "id": "[parameters('subnetId')]"
+                              },
+                              "privateIPAllocationMethod": "Dynamic"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Compute/virtualMachines",
+                      "apiVersion": "2024-07-01",
+                      "name": "[parameters('vmName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "hardwareProfile": {
+                          "vmSize": "[parameters('vmSize')]"
+                        },
+                        "osProfile": {
+                          "computerName": "[parameters('vmName')]",
+                          "adminUsername": "[parameters('adminUsername')]",
+                          "adminPassword": "[parameters('adminPassword')]",
+                          "windowsConfiguration": {
+                            "enableAutomaticUpdates": true,
+                            "patchSettings": {
+                              "patchMode": "AutomaticByPlatform",
+                              "automaticByPlatformSettings": {
+                                "rebootSetting": "IfRequired"
+                              }
+                            },
+                            "timeZone": "[parameters('timeZone')]"
+                          }
+                        },
+                        "storageProfile": {
+                          "imageReference": {
+                            "publisher": "MicrosoftWindowsServer",
+                            "offer": "WindowsServer",
+                            "sku": "[parameters('windowsOSVersion')]",
+                            "version": "latest"
+                          },
+                          "osDisk": {
+                            "name": "[format('{0}-osdisk', parameters('vmName'))]",
+                            "createOption": "FromImage",
+                            "managedDisk": {
+                              "storageAccountType": "Standard_LRS"
+                            },
+                            "caching": "ReadWrite"
+                          }
+                        },
+                        "networkProfile": {
+                          "networkInterfaces": [
+                            {
+                              "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+                            }
+                          ]
+                        },
+                        "diagnosticsProfile": {
+                          "bootDiagnostics": {
+                            "enabled": true
+                          }
+                        },
+                        "securityProfile": {
+                          "encryptionAtHost": true,
+                          "securityType": "TrustedLaunch",
+                          "uefiSettings": {
+                            "secureBootEnabled": true,
+                            "vTpmEnabled": true
+                          }
+                        }
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "vmId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the VM"
+                      },
+                      "value": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+                    },
+                    "vmName": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The name of the VM"
+                      },
+                      "value": "[parameters('vmName')]"
+                    },
+                    "nicId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The resource ID of the NIC"
+                      },
+                      "value": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+                    },
+                    "privateIpAddress": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "The private IP address of the VM"
+                      },
+                      "value": "[reference(resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName'))), '2024-01-01').ipConfigurations[0].properties.privateIPAddress]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]",
+                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "resourceGroupName": {
+              "type": "string",
+              "value": "[variables('rgName')]"
+            },
+            "resourceGroupId": {
+              "type": "string",
+              "value": "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgName'))]"
+            },
+            "vnetId": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetId.value]"
+            },
+            "vnetName": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vnet-{0}', parameters('regionCode'))), '2025-04-01').outputs.vnetName.value]"
+            },
+            "storageAccountId": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountId.value]"
+            },
+            "storageAccountName": {
+              "type": "string",
+              "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('storage-{0}', parameters('regionCode'))), '2025-04-01').outputs.storageAccountName.value]"
+            },
+            "bastionName": {
+              "type": "string",
+              "value": "[if(parameters('deployBastion'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('bastion-{0}', parameters('regionCode'))), '2025-04-01').outputs.bastionName.value, '')]"
+            },
+            "vmName": {
+              "type": "string",
+              "value": "[if(parameters('deployVM'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vm-{0}', parameters('regionCode'))), '2025-04-01').outputs.vmName.value, '')]"
+            },
+            "vmPrivateIp": {
+              "type": "string",
+              "value": "[if(parameters('deployVM'), reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgName')), 'Microsoft.Resources/deployments', format('vm-{0}', parameters('regionCode'))), '2025-04-01').outputs.privateIpAddress.value, '')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('privateDnsZoneRgName'))]",
+        "privateDnsZone"
+      ]
+    },
+    {
+      "copy": {
+        "name": "ukSouthVNetLinks",
+        "count": "[length(variables('privateDnsZones'))]"
+      },
+      "condition": "[parameters('deployUKSouth')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('dns-link-uks-{0}', copyIndex())]",
+      "resourceGroup": "[variables('privateDnsZoneRgName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "privateDnsZoneName": {
+            "value": "[variables('privateDnsZones')[copyIndex()]]"
+          },
+          "vnetId": {
+            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2025-04-01').outputs.vnetId.value]"
+          },
+          "linkName": {
+            "value": "uks-vnet-link"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.3.11034",
+              "templateHash": "3877710295028987191"
+            }
+          },
+          "parameters": {
+            "privateDnsZoneName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the Private DNS Zone to link to"
+              }
+            },
+            "vnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the VNet to link"
+              }
+            },
+            "linkName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name for this VNet link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the VNet link"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', parameters('privateDnsZoneName'), parameters('linkName'))]",
+              "location": "global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[parameters('vnetId')]"
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "vnetLinkId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the VNet link"
+              },
+              "value": "[resourceId('Microsoft.Network/privateDnsZones/virtualNetworkLinks', parameters('privateDnsZoneName'), parameters('linkName'))]"
+            },
+            "vnetLinkName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the VNet link"
+              },
+              "value": "[parameters('linkName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('privateDnsZoneRgName'))]",
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('privateDnsZoneRgName')), 'Microsoft.Resources/deployments', format('dns-{0}', replace(variables('privateDnsZones')[copyIndex()], '.', '-')))]",
+        "[subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth')]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "ukWestVNetLinks",
+        "count": "[length(variables('privateDnsZones'))]"
+      },
+      "condition": "[parameters('deployUKWest')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('dns-link-ukw-{0}', copyIndex())]",
+      "resourceGroup": "[variables('privateDnsZoneRgName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "privateDnsZoneName": {
+            "value": "[variables('privateDnsZones')[copyIndex()]]"
+          },
+          "vnetId": {
+            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2025-04-01').outputs.vnetId.value]"
+          },
+          "linkName": {
+            "value": "ukw-vnet-link"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.3.11034",
+              "templateHash": "3877710295028987191"
+            }
+          },
+          "parameters": {
+            "privateDnsZoneName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the Private DNS Zone to link to"
+              }
+            },
+            "vnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the VNet to link"
+              }
+            },
+            "linkName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name for this VNet link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the VNet link"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', parameters('privateDnsZoneName'), parameters('linkName'))]",
+              "location": "global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[parameters('vnetId')]"
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "vnetLinkId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the VNet link"
+              },
+              "value": "[resourceId('Microsoft.Network/privateDnsZones/virtualNetworkLinks', parameters('privateDnsZoneName'), parameters('linkName'))]"
+            },
+            "vnetLinkName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the VNet link"
+              },
+              "value": "[parameters('linkName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('privateDnsZoneRgName'))]",
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('privateDnsZoneRgName')), 'Microsoft.Resources/deployments', format('dns-{0}', replace(variables('privateDnsZones')[copyIndex()], '.', '-')))]",
+        "[subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest')]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "swedenVNetLinks",
+        "count": "[length(variables('privateDnsZones'))]"
+      },
+      "condition": "[parameters('deploySwedenCentral')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('dns-link-swe-{0}', copyIndex())]",
+      "resourceGroup": "[variables('privateDnsZoneRgName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "privateDnsZoneName": {
+            "value": "[variables('privateDnsZones')[copyIndex()]]"
+          },
+          "vnetId": {
+            "value": "[reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.vnetId.value]"
+          },
+          "linkName": {
+            "value": "swe-vnet-link"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.3.11034",
+              "templateHash": "3877710295028987191"
+            }
+          },
+          "parameters": {
+            "privateDnsZoneName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the Private DNS Zone to link to"
+              }
+            },
+            "vnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the VNet to link"
+              }
+            },
+            "linkName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name for this VNet link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the VNet link"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', parameters('privateDnsZoneName'), parameters('linkName'))]",
+              "location": "global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[parameters('vnetId')]"
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "vnetLinkId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the VNet link"
+              },
+              "value": "[resourceId('Microsoft.Network/privateDnsZones/virtualNetworkLinks', parameters('privateDnsZoneName'), parameters('linkName'))]"
+            },
+            "vnetLinkName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the VNet link"
+              },
+              "value": "[parameters('linkName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('privateDnsZoneRgName'))]",
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('privateDnsZoneRgName')), 'Microsoft.Resources/deployments', format('dns-{0}', replace(variables('privateDnsZones')[copyIndex()], '.', '-')))]",
+        "[subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral')]"
+      ]
+    }
+  ],
+  "outputs": {
+    "privateDnsZoneResourceGroup": {
+      "type": "string",
+      "value": "[variables('privateDnsZoneRgName')]"
+    },
+    "ukSouthResourceGroup": {
+      "type": "string",
+      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2025-04-01').outputs.resourceGroupName.value, '')]"
+    },
+    "ukSouthVNetId": {
+      "type": "string",
+      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2025-04-01').outputs.vnetId.value, '')]"
+    },
+    "ukSouthStorageAccount": {
+      "type": "string",
+      "value": "[if(parameters('deployUKSouth'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-uksouth'), '2025-04-01').outputs.storageAccountName.value, '')]"
+    },
+    "ukWestResourceGroup": {
+      "type": "string",
+      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2025-04-01').outputs.resourceGroupName.value, '')]"
+    },
+    "ukWestVNetId": {
+      "type": "string",
+      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2025-04-01').outputs.vnetId.value, '')]"
+    },
+    "ukWestStorageAccount": {
+      "type": "string",
+      "value": "[if(parameters('deployUKWest'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-ukwest'), '2025-04-01').outputs.storageAccountName.value, '')]"
+    },
+    "swedenCentralResourceGroup": {
+      "type": "string",
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.resourceGroupName.value, '')]"
+    },
+    "swedenCentralVNetId": {
+      "type": "string",
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.vnetId.value, '')]"
+    },
+    "swedenCentralStorageAccount": {
+      "type": "string",
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.storageAccountName.value, '')]"
+    },
+    "swedenCentralVMName": {
+      "type": "string",
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.vmName.value, '')]"
+    },
+    "swedenCentralVMPrivateIP": {
+      "type": "string",
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.vmPrivateIp.value, '')]"
+    },
+    "swedenCentralBastionName": {
+      "type": "string",
+      "value": "[if(parameters('deploySwedenCentral'), reference(subscriptionResourceId('Microsoft.Resources/deployments', 'deploy-swedencentral'), '2025-04-01').outputs.bastionName.value, '')]"
+    }
+  }
+}

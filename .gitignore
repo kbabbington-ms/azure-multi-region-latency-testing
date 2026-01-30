@@ -1,0 +1,36 @@
+# Azure
+*.publishsettings
+*.azurePubxml
+
+# Bicep
+*.bicepCache
+
+# PowerShell
+*.ps1xml
+
+# Secrets - IMPORTANT: Never commit passwords or secrets
+*.env
+*.secret
+*secret*
+*password*
+# Allow the demo parameter file but ensure password is placeholder
+!parameters.demo.bicepparam
+
+# IDE
+.vscode/
+.vs/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Build outputs
+bin/
+obj/
+*.dll
+*.exe
